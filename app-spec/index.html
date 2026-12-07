@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TuFModule BLE 데이터 규격 — 앱 개발자용</title>
+<meta name="description" content="TuFModule이 블루투스(BLE)로 보내는 주행 정보의 데이터 규격 — 스마트폰 계기판 앱 개발자용, TuFLabs">
+<meta name="theme-color" content="#F1F3F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0D10" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<!-- 이 파일은 tools/spec_page/build.py가 README.md에서 만듦 — 직접 고치지 말고 README를 고친 뒤 다시 만들 것 -->
+<style>
+:root{
+  --bg:#F1F3F5; --card:#FFFFFF; --ink:#14191F; --sub:#5B6670; --line:#E2E6EA;
+  --acc:#2A62D9; --acc-ink:#FFFFFF; --acc-soft:#E6EEFD; --code:#F4F6F8; --warn:#A05E00; --warn-soft:#FFF3DF;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0B0D10; --card:#16191E; --ink:#E7EAEE; --sub:#8B949D; --line:#262B31;
+  --acc:#6B97FF; --acc-ink:#0B0D10; --acc-soft:#1A2540; --code:#0F1216; --warn:#F0A73A; --warn-soft:#2E2310;
+  color-scheme:dark;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.7}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px calc(40px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:4px 2px 18px}
+header .t{font-size:13px;color:var(--sub)}
+header a{color:var(--sub);text-decoration:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:14px}
+.top .lbl{font-size:12.5px;color:var(--sub);font-weight:500}
+.top h1{font-size:23px;line-height:1.35;margin:4px 0 6px;letter-spacing:-.01em}
+.top .meta{color:var(--sub);font-size:13.5px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;border-radius:11px;background:var(--acc);color:var(--acc-ink);
+  font-size:14.5px;font-weight:600;text-decoration:none}
+.btn.ghost{background:var(--acc-soft);color:var(--acc)}
+.btn:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.small{margin-top:10px;font-size:12.5px;color:var(--sub)}
+.small a{color:var(--sub)}
+details.toc summary{cursor:pointer;font-weight:600;font-size:14.5px}
+details.toc ol{margin:10px 0 0;padding-left:0;list-style:none;columns:2;column-gap:24px;font-size:14px}
+details.toc li{break-inside:avoid;margin:3px 0}
+details.toc a{color:var(--ink);text-decoration:none}
+details.toc a:hover{color:var(--acc)}
+@media (max-width:620px){details.toc ol{columns:1}}
+.doc h1{display:none}
+.doc h2{font-size:19px;margin:34px 0 10px;padding-top:18px;border-top:1px solid var(--line)}
+.doc h2:first-of-type{margin-top:8px}
+.doc h3{font-size:16px;margin:24px 0 8px}
+.doc h4{font-size:15px;margin:20px 0 6px}
+.doc p{margin:8px 0}
+.doc ul,.doc ol{margin:6px 0;padding-left:22px}
+.doc li{margin:3px 0}
+.doc a{color:var(--acc);word-break:break-all}
+.doc code{font-family:var(--mono);font-size:.88em;background:var(--code);border:1px solid var(--line);border-radius:5px;padding:0 4px;word-break:break-word}
+.doc pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;font-size:12.5px;line-height:1.55}
+.doc pre code{background:none;border:0;padding:0;font-size:inherit;word-break:normal;white-space:pre}
+.doc blockquote{margin:12px 0;padding:10px 14px;border-left:3px solid var(--acc);background:var(--acc-soft);border-radius:0 10px 10px 0}
+.doc blockquote p{margin:4px 0}
+.doc hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+.tbl{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:10px}
+.tbl table{border-collapse:collapse;width:100%;font-size:13.5px;line-height:1.55}
+.tbl th,.tbl td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl th{background:var(--code);font-weight:600;white-space:nowrap}
+.tbl code{white-space:nowrap}
+.tbl td:last-child{min-width:13em}   /* 휴대폰에서 긴 설명 칸이 한두 글자씩 꺾이지 않게 (표는 옆으로 밀어 봄) */
+footer{margin:24px 2px 0;color:var(--sub);font-size:12.5px;line-height:1.7}
+footer a{color:var(--sub)}
+.totop{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:42px;height:42px;border-radius:50%;
+  background:var(--card);border:1px solid var(--line);color:var(--sub);display:flex;align-items:center;justify-content:center;
+  text-decoration:none;font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+</style>
+</head>
+<body>
+<div class="wrap" id="top">
+
+<header>
+  <span class="t">TuFLabs · TuFModule</span>
+  <a class="t" href="https://tuflabs-official.github.io/tufmodule-firmware/">펌웨어 안내 페이지 →</a>
+</header>
+
+<section class="card top">
+  <div class="lbl">앱 개발자용</div>
+  <h1>TuFModule BLE 데이터 규격 — 앱 개발자용</h1>
+  <div class="meta">배포판 1 · 2026-12-07 · 데이터 규격 번호 <code>profileVer</code> 4</div>
+  <div class="btns">
+    <a class="btn" href="tuf_ble_parser.py" download>참고 파서 받기 (파이썬)</a>
+    <a class="btn ghost" href="#s14">적합성 체크리스트</a>
+  </div>
+  <div class="small">원문(마크다운)은 <a href="https://github.com/tuflabs-official/tufmodule-firmware/tree/main/app-spec">GitHub</a>에도 있습니다.</div>
+</section>
+
+<section class="card">
+  <details class="toc" open><summary>목차</summary><ol><li><a href="#s1">1. 한눈에 보기</a></li><li><a href="#s2">2. 앱이 할 일 (순서)</a></li><li><a href="#s3">3. 찾기 · 연결 · 페어링</a></li><li><a href="#s4">4. GATT</a></li><li><a href="#s5">5. 공통 패킷 형식</a></li><li><a href="#s6">6. <code>OPEN_DATA</code> — 주행 정보</a></li><li><a href="#s7">7. <code>OPEN_INFO</code> — 모듈 정보 (연결 직후 한 번 읽기)</a></li><li><a href="#s8">8. 값 없음 · 끊김</a></li><li><a href="#s9">9. 앞으로 바뀌어도 앱이 깨지지 않게 — 확장 규칙</a></li><li><a href="#s10">10. 시험 벡터</a></li><li><a href="#s11">11. 화면 표시 권장 — 늦게 느껴지지 않게</a></li><li><a href="#s12">12. 오류 · 사용자 안내 (앱이 띄워야 할 것)</a></li><li><a href="#s13">13. 정식 기능이 되면 (앞으로의 방향)</a></li><li><a href="#s14">14. 적합성 체크리스트</a></li><li><a href="#sA">부록 A. UUID 모음</a></li><li><a href="#sB">부록 B. 예제 코드</a></li></ol></details>
+</section>
+
+<article class="card doc">
+<h1>TuFModule BLE 데이터 규격 — 앱 개발자용</h1>
+<blockquote><p>문서 판(배포판)과 <code>profileVer</code>는 서로 다른 번호입니다. 배포판은 이 문서의 글이 바뀔 때 오르고, <code>profileVer</code>는 모듈이 보내는 데이터 배치가 바뀔 때 오릅니다. 이 배포판은 <code>profileVer</code> 4를 설명합니다.</p>
+<p>지원 모듈: 베타 펌웨어 26.12.07.152부터(정식은 다음 판매 펌웨어부터). 그 전 펌웨어는 <code>profileVer</code>가 4보다 작아 지원하지 않습니다(7절). 이 기능은 모듈 웹의 실험실 메뉴에 있습니다.</p></blockquote>
+<blockquote><p><b>이용 조건 (이 규격 · 모듈의 외부기기 연결)</b>: 개인적인 사용은 자유롭게 하셔도 됩니다. 상업적 사용(판매 · 유료 앱 · 제품에 넣기 등)은 허용하지 않습니다. 상업적 사용을 원하시면 TuFLabs(터프랩스) 스마트스토어 Q&amp;A or TKC카페 터프랩스 터프모듈 게시판으로 문의해 주세요.</p></blockquote>
+<p>TuFModule(이하 "모듈")은 테슬라 모델 3 · 모델 Y에 다는 장치입니다. 이 문서대로 만든 스마트폰 앱은 모듈에서 블루투스(BLE)로 주행 정보(속도 · 기어 · 방향지시등 · 사각지대 · 배터리 · 타이어 공기압 등)를 받아 계기판처럼 보여 줄 수 있습니다.</p>
+<hr>
+<h2 id="s1">1. 한눈에 보기</h2>
+<div class="tbl"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody>
+<tr><td>방향</td><td>모듈 → 앱, 읽기 전용입니다. 앱은 모듈이나 차로 아무것도 보낼 수 없습니다(쓰기 특성 없음)</td></tr>
+<tr><td>연결</td><td>폰 1대만 연결됩니다. 사용자가 모듈 웹에서 등록한 폰입니다</td></tr>
+<tr><td>보안</td><td>BLE 페어링(LE Secure Connections + 6자리 Passkey). 코드는 모듈 웹 화면에 뜨고, 사용자가 폰의 페어링 창에 넣습니다</td></tr>
+<tr><td>데이터</td><td>블록 묶음(TLV) 알림. 빠른 정보는 1초에 10번 + 값이 바뀌면 바로, 느린 정보는 1초마다 옵니다</td></tr>
+<tr><td>켜지는 때</td><td>모듈이 주행 모드일 때만 켜집니다. 주차 모드에서는 블루투스가 꺼집니다</td></tr>
+<tr><td>단계</td><td>지금은 실험실 단계입니다. 누구나 앱을 만들 수 있고 데이터는 평문입니다. 정식 기능이 되면 등록한 앱만 받을 수 있게 바뀝니다(13절)</td></tr>
+<tr><td>보내지 않는 것</td><td>VIN · 위치 · 차 이름 같은 개인정보. 차종(모델 3 · Y)만 알려 줍니다</td></tr>
+</tbody></table></div>
+<p><b>표시용 데이터입니다.</b> 사각지대 · 브레이크 같은 값도 운전 판단이나 안전 기능에 쓰면 안 됩니다. 늦거나 빠질 수 있습니다. 앱은 이 점을 사용자에게 알려야 합니다.</p>
+<p>차종 · 연식에 따라 일부 값은 늘 "모름"으로 올 수 있습니다. 앱은 어떤 칸이든 "모름"일 수 있다고 보고 만들어 주세요(8절).</p>
+<hr>
+<h2 id="s2">2. 앱이 할 일 (순서)</h2>
+<pre><code>① 스캔 (서비스 UUID로 거름)        → TuFModule-xxxxx 발견
+② 연결
+③ (안드로이드) 본딩 요청
+④ OPEN_INFO 읽기                   → 처음이면 OS가 페어링 창을 띄움 → 사용자가 6자리 입력
+⑤ ver · profileVer · mode 확인     → 지원하지 않으면 안내하고 멈춤
+⑥ OPEN_DATA 알림 켜기 (CCCD)       → 바로 1초 묶음이 한 번 옴 (MTU 64면 알림 두 개)
+⑦ 알림마다 블록을 풀어 화면 갱신
+⑧ 끊기면 다시 연결 대기 (주차 모드 · 차에서 멀어짐)</code></pre>
+<hr>
+<h2 id="s3">3. 찾기 · 연결 · 페어링</h2>
+<h3 id="s3-1">3-1. 사용자가 하는 일 (처음 한 번)</h3>
+<ol><li>폰을 모듈 Wi-Fi에 연결하고 모듈 웹을 엽니다 → <b>모듈 설정 › 실험실 › 스마트폰 계기판 앱 연결</b>을 켭니다.</li><li><b>외부기기 연결 › 새 폰 등록</b>을 누르면 60초 동안 6자리 코드가 웹 화면에 뜹니다. 코드는 누를 때마다 새로 만들어집니다.</li><li>앱에서 <code>TuFModule-xxxxx</code>를 고르면 폰에 블루투스 페어링 창이 뜹니다 → 웹에 뜬 6자리를 넣습니다.</li><li>그 뒤로는 차에 타면 앱이 알아서 연결됩니다.</li></ol>
+<ul><li>등록은 폰 1대입니다. 다른 폰을 쓰려면 모듈 웹에서 <b>등록 지우기</b>를 한 뒤 다시 등록합니다.</li><li>코드를 틀리거나 60초가 지나면 등록이 실패합니다. 웹에서 다시 "새 폰 등록"을 누르면 됩니다.</li><li>새 폰 등록 · 등록 지우기는 차가 정차 중(기어 P단)일 때만 됩니다. 등록 창이 열린 동안 차가 움직이면 창이 닫힙니다. 이미 등록된 폰의 연결 · 데이터 받기는 주행 중에도 그대로입니다.</li></ul>
+<h3 id="s3-2">3-2. 광고 (스캔)</h3>
+<div class="tbl"><table><thead><tr><th>항목</th><th>값</th></tr></thead><tbody>
+<tr><td>광고 서비스 UUID</td><td><code>d961969d-8787-4c0c-8fe5-5c82cc68f564</code> (<code>TUF_OPEN</code>) — 이 UUID로 걸러서 스캔합니다</td></tr>
+<tr><td>기기 이름</td><td>모듈 Wi-Fi 이름과 같습니다: <code>TuFModule-</code> + VIN 끝 5자리 (예 <code>TuFModule-12345</code>). 차대번호를 아직 모르면 <code>TuFModule-</code> + 블루투스 주소 끝 4자리 (예 <code>TuFModule-A1B2</code>). 모듈 웹 › 외부기기 연결에 나옵니다. 차를 처음 인식할 때 이름이 바뀔 수 있으니, 앱은 이름이 아니라 서비스 UUID로 찾고 등록한 모듈은 주소로 다시 붙으세요</td></tr>
+<tr><td>광고하는 때</td><td>주행 모드 · 실험실 스위치 켬 · (등록 창이 열렸거나 등록된 폰이 연결돼 있지 않음)</td></tr>
+<tr><td>광고 간격</td><td>처음 30초는 100 ms, 그 뒤 1 s</td></tr>
+<tr><td>광고하지 않는 때</td><td>폰이 이미 연결됨 · 주차 모드 · 등록 지우기 뒤 새 등록 전</td></tr>
+</tbody></table></div>
+<h3 id="s3-3">3-3. 페어링 · 본딩</h3>
+<ul><li>방식은 LE Secure Connections, Passkey Entry입니다. 모듈은 "표시만(DisplayOnly)" 기기이고, 코드는 모듈 웹 화면이 보여 줍니다.</li><li>모듈은 폰이 연결되자마자 보안(암호화)을 요청합니다. 등록된 폰이면 저장된 열쇠로 암호화되고, 등록 창(60초) 안이면 OS가 페어링 창을 띄웁니다. <b>앱이 페어링 코드를 직접 다루거나 만들 필요는 없습니다.</b><ul><li>iOS: 연결하면(또는 <code>OPEN_INFO</code>를 읽으면) 시스템 페어링 창이 뜹니다.</li><li>안드로이드: 연결 뒤 <code>createBond()</code>를 먼저 부르는 것을 권장합니다. 기기에 따라 "인증 부족" 오류 뒤에야 페어링 창이 뜨는 경우가 있기 때문입니다.</li></ul></li><li><code>OPEN_INFO</code>는 암호화 · 인증된 연결에서만 읽힙니다. <code>OPEN_DATA</code>는 알림을 켜도 모듈이 등록된 폰 · 암호화된 연결임을 확인한 뒤에만 보냅니다.</li><li>등록 창 밖에서는 새 페어링을 받지 않습니다. 등록된 폰이 아닌 기기가 연결하면 모듈이 연결을 끊습니다.</li></ul>
+<h3 id="s3-4">3-4. 연결 값</h3>
+<div class="tbl"><table><thead><tr><th>항목</th><th>값</th><th>앱이 할 일</th></tr></thead><tbody>
+<tr><td>연결 간격</td><td>모듈이 30 ~ 50 ms를 요청합니다</td><td>안드로이드: <code>BALANCED</code>(기본)를 쓰세요. <code>HIGH</code>는 모듈의 다른 무선 기능에 부담이 되고, <code>LOW_POWER</code>는 늦습니다</td></tr>
+<tr><td>MTU</td><td>모듈 선호 64 — 폰이 더 크게 요청해도 협상 결과는 64 이하</td><td>안드로이드: <code>requestMtu(64)</code> 권장. iOS는 자동</td></tr>
+<tr><td>동시 연결</td><td>1</td><td>두 번째 연결은 바로 끊깁니다</td></tr>
+</tbody></table></div>
+<p>MTU가 23(협상 전)이어도 동작합니다. MTU에 따라 한 묶음이 알림 여러 개로 나뉘어 올 수 있습니다(6-2절). 블록 하나가 두 알림으로 나뉘는 일은 없습니다.</p>
+<hr>
+<h2 id="s4">4. GATT</h2>
+<div class="tbl"><table><thead><tr><th>이름</th><th>UUID</th><th>속성</th><th>보안</th></tr></thead><tbody>
+<tr><td>서비스 <code>TUF_OPEN</code></td><td><code>d961969d-8787-4c0c-8fe5-5c82cc68f564</code></td><td>—</td><td>—</td></tr>
+<tr><td><code>OPEN_INFO</code></td><td><code>1d0e2465-29e7-409d-9d47-e33add329698</code></td><td>READ</td><td>암호화 · 인증 필요</td></tr>
+<tr><td><code>OPEN_DATA</code></td><td><code>51575385-344a-4bd1-a502-01b71ca9311e</code></td><td>NOTIFY (CCCD <code>0x2902</code>)</td><td>등록된 폰의 암호화된 연결에만 보냄 (3-3)</td></tr>
+</tbody></table></div>
+<p>쓰기(WRITE) 특성은 없습니다. 앱이 쓰는 것은 BLE 표준 동작(CCCD로 알림 켜기 · 페어링)뿐입니다.</p>
+<hr>
+<h2 id="s5">5. 공통 패킷 형식</h2>
+<p><code>OPEN_INFO</code> 값과 <code>OPEN_DATA</code> 알림 하나는 같은 형식입니다.</p>
+<div class="tbl"><table><thead><tr><th>오프셋</th><th>크기</th><th>필드</th><th>설명</th></tr></thead><tbody>
+<tr><td>0</td><td>1</td><td><code>ver</code></td><td>패킷 형식 버전 = 1. 호환이 깨지는 변경 때만 올라갑니다. 1이 아니면 풀지 말고 "앱 업데이트 필요"를 표시합니다</td></tr>
+<tr><td>1</td><td>1</td><td><code>seq</code></td><td>알림마다 +1 (알림을 켤 때 0부터, 255 다음 0). <code>OPEN_INFO</code>에서는 0</td></tr>
+<tr><td>2 …</td><td></td><td>블록 × n</td><td><code>id u8</code> · <code>len u8</code> · <code>payload[len]</code> 을 끝까지 반복</td></tr>
+</tbody></table></div>
+<ul><li>리틀 엔디언입니다. 부호 있는 값은 2의 보수입니다.</li><li>블록 하나의 payload는 16 B 이하이고, 블록이 알림 둘로 나뉘는 일은 없습니다.</li><li>체크섬은 없습니다.</li><li>블록 순서는 정해져 있지 않습니다. ID로 구분하세요.</li><li>마지막 블록이 패킷 끝을 넘으면(있어서는 안 되지만) 그 블록만 버립니다.</li></ul>
+<hr>
+<h2 id="s6">6. <code>OPEN_DATA</code> — 주행 정보</h2>
+<h3 id="s6-1">6-1. 블록 목록 (<code>profileVer</code> 4)</h3>
+<div class="tbl"><table><thead><tr><th>ID</th><th>이름</th><th>길이</th><th>묶음</th></tr></thead><tbody>
+<tr><td><code>0x01</code></td><td>DRIVE</td><td>4</td><td>고속</td></tr>
+<tr><td><code>0x02</code></td><td>LAMP</td><td>4</td><td>고속</td></tr>
+<tr><td><code>0x03</code></td><td>ADAS</td><td>3</td><td>고속</td></tr>
+<tr><td><code>0x04</code></td><td>BODY</td><td>2</td><td>느림 (바뀌면 바로 + 1초)</td></tr>
+<tr><td><code>0x05</code></td><td>BATTERY</td><td>9</td><td>느림 (1초)</td></tr>
+<tr><td><code>0x06</code></td><td>CLIMATE</td><td>4</td><td>느림 (1초)</td></tr>
+<tr><td><code>0x07</code></td><td>TIRE</td><td>6</td><td>느림 (1초)</td></tr>
+<tr><td><code>0x08</code></td><td>POWER</td><td>5</td><td>고속</td></tr>
+<tr><td><code>0x09</code></td><td>POWER_LIMIT</td><td>3</td><td>느림 (1초)</td></tr>
+<tr><td><code>0x0A</code></td><td>TIME</td><td>6</td><td>느림 (1초)</td></tr>
+</tbody></table></div>
+<p>모듈은 열 개 블록을 모두 보냅니다(<code>OPEN_INFO</code> BLOCKS <code>FE 07</code>).</p>
+<h4><code>0x01</code> DRIVE — 4 B</h4>
+<div class="tbl"><table><thead><tr><th>오프셋</th><th>크기</th><th>필드</th><th>형식</th><th>값 없음</th></tr></thead><tbody>
+<tr><td>0</td><td>2</td><td><code>speed</code></td><td>u16, 차 계기판에 보이는 속도와 같은 값 · 같은 단위(단위는 <code>flags</code> b0)</td><td><code>0xFFFF</code></td></tr>
+<tr><td>2</td><td>1</td><td><code>gear</code></td><td>u8: 1 P · 2 R · 3 N · 4 D (0 · 그 밖은 모름)</td><td><code>7</code></td></tr>
+<tr><td>3</td><td>1</td><td><code>flags</code></td><td>b0 속도 단위(0 km/h · 1 mph — 차 계기판 단위), b1 ~ b7 예약</td><td>—</td></tr>
+</tbody></table></div>
+<ul><li>앞뒤 가속도 <code>accel</code>은 POWER 블록 끝(오프셋 3)에 있습니다.</li></ul>
+<h4><code>0x02</code> LAMP — 4 B (비트)</h4>
+<p>바이트 0 <code>lamp</code>:</p>
+<div class="tbl"><table><thead><tr><th>비트</th><th>뜻</th></tr></thead><tbody>
+<tr><td>b0</td><td>왼쪽 방향지시등 <b>켜진 반주기</b> (지금 불이 켜져 있음)</td></tr>
+<tr><td>b1</td><td>오른쪽 방향지시등 <b>켜진 반주기</b></td></tr>
+<tr><td>b2</td><td><b>브레이크 페달 밟음</b> (운전자가 지금 페달을 밟고 있음)</td></tr>
+<tr><td>b3</td><td>하이빔 켜짐</td></tr>
+<tr><td>b4</td><td>오토 하이빔 <b>모드</b> (모드일 뿐, 지금 하이빔이 켜졌는지는 b3)</td></tr>
+<tr><td>b5</td><td>왼쪽 방향지시 <b>작동 중</b> (깜빡이는 동안 꺼진 반주기에도 1)</td></tr>
+<tr><td>b6</td><td>오른쪽 방향지시 <b>작동 중</b></td></tr>
+<tr><td>b7</td><td><b>전조등 켜짐</b> (차가 전조등을 켠 상태. 주간주행등 · 차폭등만 켠 것은 0)</td></tr>
+</tbody></table></div>
+<p>바이트 1 <code>known</code>: 비트 n이 1이면 바이트 0의 비트 n 값을 알고 있다는 뜻입니다. 0이면 그 비트는 "모름"이고 바이트 0의 그 비트는 0으로 옵니다(예: 차에서 브레이크 페달 신호가 끊기면 known b2 = 0). 모두 알고 있으면 <code>0xFF</code>입니다.</p>
+<p>바이트 2 <code>lamp2</code>:</p>
+<div class="tbl"><table><thead><tr><th>비트</th><th>뜻</th></tr></thead><tbody>
+<tr><td>b0</td><td><b>브레이크등 켜짐</b> (차가 브레이크등을 켠 상태 — 페달 · 오토홀드 · 회생 제동 등 이유와 상관없음. 왼쪽 · 오른쪽 중 하나라도 켜지면 1)</td></tr>
+<tr><td>b1</td><td><b>오토홀드 걸림</b> (차 화면의 "H")</td></tr>
+<tr><td>b2 ~ b7</td><td>예약 (0)</td></tr>
+</tbody></table></div>
+<p>바이트 3 <code>known2</code>: 바이트 2의 같은 자리 비트를 알고 있으면 1입니다.</p>
+<ul><li>b5와 b6이 모두 1이면 비상등(또는 잠금 확인 깜빡임)입니다.</li><li>"모름"인 등은 꺼진 것으로 그리지 말고 흐리게 표시합니다(8절).</li><li>방향지시등은 b0 · b1을 그대로 켜고 끄세요. 앱이 타이머로 깜빡이면 차와 박자가 어긋납니다(11절).</li><li>브레이크등이 켜진 까닭은 b2(페달)와 바이트 2 b1(오토홀드)로 가를 수 있습니다. 둘 다 0인데 브레이크등이 켜져 있으면 회생 제동 등 차가 켠 것입니다.</li></ul>
+<h4><code>0x03</code> ADAS — 3 B</h4>
+<div class="tbl"><table><thead><tr><th>오프셋</th><th>필드</th><th>형식</th><th>값 없음</th></tr></thead><tbody>
+<tr><td>0</td><td><code>apState</code></td><td>오토파일럿 상태: 0 꺼짐 · 1 쓸 수 없음 · 2 쓸 수 있음 · 3 켜짐 · 4 켜짐(제한) · 5 켜짐(내비게이트 온 오토파일럿) · 6 켜짐(FSD) · 8 중단 중. 그 밖의 값은 "모름"</td><td><code>0xFF</code></td></tr>
+<tr><td>1</td><td><code>bsd</code></td><td>사각지대 경고: b0-1 왼쪽 단계 · b2-3 오른쪽 단계 (0 없음 · 1 1단계 · 2 2단계 · 3 신호 없음), b4-7 예약</td><td><code>0xFF</code></td></tr>
+<tr><td>2</td><td><code>speedLimit</code></td><td>제한 속도 표지, <code>speed</code>와 같은 단위 (예 <code>0x50</code> = 80) · 0 = 모름</td><td><code>0xFF</code> = 표지 없음</td></tr>
+</tbody></table></div>
+<h4><code>0x04</code> BODY — 2 B</h4>
+<div class="tbl"><table><thead><tr><th>오프셋</th><th>필드</th><th>비트</th></tr></thead><tbody>
+<tr><td>0</td><td><code>open</code></td><td>1 = 열림. b0 앞왼 문 · b1 앞오른 문 · b2 뒤왼 문 · b3 뒤오른 문 · b4 트렁크 · b5 프렁크 · b6-7 예약</td></tr>
+<tr><td>1</td><td><code>known</code></td><td>같은 자리 비트가 1이면 그 값을 알고 있음. 0이면 <code>open</code>의 그 비트는 무시하고 "모름"</td></tr>
+</tbody></table></div>
+<p>트렁크 · 프렁크가 열리는 중 · 닫히는 중 · 덜 닫힘도 "열림"입니다.</p>
+<h4><code>0x05</code> BATTERY — 9 B</h4>
+<div class="tbl"><table><thead><tr><th>오프셋</th><th>크기</th><th>필드</th><th>형식</th><th>값 없음</th></tr></thead><tbody>
+<tr><td>0</td><td>1</td><td><code>soc</code></td><td>u8 %, 차 화면에 보이는 배터리 %</td><td><code>0xFF</code></td></tr>
+<tr><td>1</td><td>2</td><td><code>rangeKm</code></td><td>u16 km, 남은 주행거리(차가 계산한 정격 주행거리, 1 km 단위). 차 화면 단위와 상관없이 늘 km</td><td><code>0xFFFF</code></td></tr>
+<tr><td>3</td><td>2</td><td><code>battAvg</code></td><td>주행 배터리(고전압) 온도 평균, s16 × 0.1 °C</td><td><code>0x7FFF</code></td></tr>
+<tr><td>5</td><td>2</td><td><code>battMin</code></td><td>주행 배터리 온도 최저, s16 × 0.1 °C</td><td><code>0x7FFF</code></td></tr>
+<tr><td>7</td><td>2</td><td><code>battMax</code></td><td>주행 배터리 온도 최고, s16 × 0.1 °C</td><td><code>0x7FFF</code></td></tr>
+</tbody></table></div>
+<ul><li>온도 세 칸은 칸마다 따로 "모름"(<code>0x7FFF</code>)일 수 있습니다.</li></ul>
+<h4><code>0x06</code> CLIMATE — 4 B</h4>
+<div class="tbl"><table><thead><tr><th>오프셋</th><th>크기</th><th>필드</th><th>형식</th><th>값 없음</th></tr></thead><tbody>
+<tr><td>0</td><td>2</td><td><code>outside</code></td><td>실외 온도, s16 × 0.1 °C</td><td><code>0x7FFF</code></td></tr>
+<tr><td>2</td><td>2</td><td><code>cabin</code></td><td>실내 온도, s16 × 0.1 °C</td><td><code>0x7FFF</code></td></tr>
+</tbody></table></div>
+<h4><code>0x07</code> TIRE — 6 B</h4>
+<div class="tbl"><table><thead><tr><th>오프셋</th><th>크기</th><th>필드</th><th>형식</th><th>값 없음</th></tr></thead><tbody>
+<tr><td>0</td><td>1</td><td><code>pFL</code></td><td>앞왼 타이어 공기압, u8 × 0.025 bar. <code>254</code> = 범위 넘음</td><td><code>0xFF</code></td></tr>
+<tr><td>1</td><td>1</td><td><code>pFR</code></td><td>앞오른, 같은 형식</td><td><code>0xFF</code></td></tr>
+<tr><td>2</td><td>1</td><td><code>pRL</code></td><td>뒤왼, 같은 형식</td><td><code>0xFF</code></td></tr>
+<tr><td>3</td><td>1</td><td><code>pRR</code></td><td>뒤오른, 같은 형식</td><td><code>0xFF</code></td></tr>
+<tr><td>4</td><td>1</td><td><code>warn</code></td><td>공기압 경고: b0 ~ b3 약한 경고 FL · FR · RL · RR, b4 ~ b7 강한 경고 FL · FR · RL · RR (1 = 경고)</td><td>바이트 5 b7 = 0</td></tr>
+<tr><td>5</td><td>1</td><td><code>tell</code></td><td>b0-1 경고등: 0 꺼짐 · 1 켜짐 · 2 깜빡임 · 3 모름, b2 ~ b6 예약, b7 = 바이트 4(<code>warn</code>)를 앎</td><td>—</td></tr>
+</tbody></table></div>
+<ul><li>표시 단위는 앱이 정합니다. 권장 기본은 psi = 값 × 0.025 × 14.5038을 정수로 반올림한 값입니다(예 <code>0x64</code> = 100 → 2.50 bar → 36 psi). bar = 값 × 0.025(소수 둘째 자리), kPa = 값 × 2.5입니다.</li><li>바퀴마다 따로 "모름"일 수 있습니다. 오래 세워 둔 뒤 출발하면 한동안 네 바퀴 모두 <code>0xFF</code>로 올 수 있습니다.</li><li>바이트 5 b7이 0이면 바이트 4는 0으로 옵니다. 경고 없음이 아니라 "모름"으로 그립니다.</li></ul>
+<h4><code>0x08</code> POWER — 5 B</h4>
+<div class="tbl"><table><thead><tr><th>오프셋</th><th>크기</th><th>필드</th><th>형식</th><th>값 없음</th></tr></thead><tbody>
+<tr><td>0</td><td>2</td><td><code>power</code></td><td>s16 × 0.1 kW, 배터리에서 나가고 들어오는 전력: + 사용(가속 · 공조 등) · − 충전(회생 제동). 100 ms 평균</td><td><code>0x7FFF</code></td></tr>
+<tr><td>2</td><td>1</td><td><code>pflags</code></td><td>예약 (늘 0, 앱은 무시)</td><td>—</td></tr>
+<tr><td>3</td><td>2</td><td><code>accel</code></td><td>s16 × 0.01 m/s², 앞뒤 가속도(+ 가속 · − 감속). 100 ms 평균</td><td><code>0x7FFF</code></td></tr>
+</tbody></table></div>
+<ul><li>차 화면 왼쪽 위 전력 막대(사용 · 회생)를 그리는 값입니다.</li><li><code>pflags</code>는 예약 바이트입니다. 앱은 값을 읽지 말고 건너뛰세요. 나중 판에서 뜻을 붙이면 이 문서에 적고 <code>profileVer</code>를 올립니다.</li><li><code>accel</code>은 회생 제동량 · 사용 전력이 아닙니다(언덕 · 공기 저항이 섞입니다).</li><li>정차 중에도 공조 · 12 V 때문에 +1 ~ +3 kW쯤 나옵니다.</li></ul>
+<h4><code>0x09</code> POWER_LIMIT — 3 B</h4>
+<div class="tbl"><table><thead><tr><th>오프셋</th><th>크기</th><th>필드</th><th>형식</th><th>값 없음</th></tr></thead><tbody>
+<tr><td>0</td><td>1</td><td><code>regenMax</code></td><td>u8 kW, 지금 받을 수 있는 회생 한도 (차 화면 회생 막대의 점선 끝)</td><td><code>0xFF</code></td></tr>
+<tr><td>1</td><td>2</td><td><code>driveMax</code></td><td>u16 kW, 지금 낼 수 있는 가속 한도</td><td><code>0xFFFF</code></td></tr>
+</tbody></table></div>
+<ul><li>배터리가 차갑거나 가득 차면 <code>regenMax</code>가 작아집니다. 주행 준비 전(P · 브레이크 전)에는 0에 가깝습니다.</li></ul>
+<h4><code>0x0A</code> TIME — 6 B</h4>
+<div class="tbl"><table><thead><tr><th>오프셋</th><th>크기</th><th>필드</th><th>형식</th><th>값 없음</th></tr></thead><tbody>
+<tr><td>0</td><td>4</td><td><code>utc</code></td><td>u32, 차 시각 — 1970-01-01 00:00:00 UTC부터 지난 초</td><td><code>0</code></td></tr>
+<tr><td>4</td><td>2</td><td><code>tzMin</code></td><td>s16 분, 표시할 시간대(UTC와의 차이). 지금은 늘 +540(UTC+9, 한국 시각)</td><td>—</td></tr>
+</tbody></table></div>
+<ul><li>화면에 보일 시각 = <code>utc</code> + <code>tzMin</code> × 60초입니다. 나중에 바뀔 수 있으니 앱은 +540을 상수로 두지 말고 이 칸을 쓰세요.</li><li><code>utc</code> = 0이면 "모름"입니다.</li><li>1초 묶음에만 들어 있습니다. 보통 1초마다 1씩 늘지만 같은 값이 두 번 오거나 2초 건너뛸 수 있습니다. 시계는 받은 값으로 맞추고, 초는 앱 시계로 이어 그리는 것을 권장합니다.</li><li>인터넷이 없는 HUD · 계기판에서 시계를 보여 주는 용도입니다.</li></ul>
+<h3 id="s6-2">6-2. 언제 무엇이 오나</h3>
+<div class="tbl"><table><thead><tr><th>알림</th><th>블록</th><th>크기 (헤더 포함)</th><th>언제</th></tr></thead><tbody>
+<tr><td>고속 묶음</td><td>DRIVE · LAMP · ADAS · POWER</td><td>26 B</td><td>100 ms 박자(10 Hz 고정, <code>PROFILE.fastHz</code> 10) + 아래 항목이 바뀌면 바로</td></tr>
+<tr><td>BODY 이벤트</td><td>BODY</td><td>6 B</td><td>문 · 트렁크 · 프렁크가 바뀌면</td></tr>
+<tr><td>1초 묶음</td><td>고속 묶음 + BODY · BATTERY · CLIMATE · TIRE · POWER_LIMIT · TIME</td><td>68 B → MTU 64에서 알림 두 개(60 + 10 B)</td><td>1초마다 (그때의 고속 묶음 한 번을 대신함)</td></tr>
+<tr><td>알림을 켠 직후</td><td>1초 묶음</td><td>위와 같음</td><td>CCCD를 켜면 바로 한 번 — 첫 화면을 기다리지 않게</td></tr>
+</tbody></table></div>
+<ul><li>바로 보내는 항목: 속도 · 속도 단위 · 기어 · 방향지시(반주기 · 작동 중) · 브레이크 페달 · 전조등 · 하이빔 · 오토 하이빔 모드 · 사각지대 · 오토파일럿 상태 · 브레이크등 · 오토홀드. 바뀌면 다음 박자를 기다리지 않고 고속 묶음을 보냅니다. 제한 속도 · 전력 · 가속도는 박자로만 갱신합니다.</li><li>알림 사이의 최소 간격은 50 ms입니다. 그 안에 몰린 변화는 다음 알림 하나에 최신 값으로 들어갑니다(버리지 않음).</li><li>빈도는 10 Hz 고정입니다. 앱은 <code>fastHz</code>를 읽되 박자를 그것으로만 정하지 말고 받은 간격을 그대로 그리면 됩니다.</li><li>한 알림에 안 들어가면 모듈이 블록 경계에서 나눠 보냅니다(각 알림에 <code>ver</code> · <code>seq</code> 헤더). 블록을 차례로 채우다가 다음 블록이 안 들어가면 거기서 알림을 끊습니다:</li></ul>
+<div class="tbl"><table><thead><tr><th>MTU</th><th>고속 묶음</th><th>1초 묶음</th></tr></thead><tbody>
+<tr><td>64 (한 알림 61 B)</td><td>26 B 하나</td><td>60 B (DRIVE ~ POWER_LIMIT) + 10 B (TIME)</td></tr>
+<tr><td>23 (한 알림 20 B)</td><td>19 B (DRIVE · LAMP · ADAS) + 9 B (POWER)</td><td>19 B (DRIVE · LAMP · ADAS) + 13 B (POWER · BODY) + 19 B (BATTERY · CLIMATE) + 15 B (TIRE · POWER_LIMIT) + 10 B (TIME)</td></tr>
+</tbody></table></div>
+<p>알림마다 들어 있는 블록만 갱신하면 나뉘어 와도 똑같이 동작합니다.</p>
+<ul><li>차가 주행 모드가 아니게 되면(주차 모드) 모듈 블루투스가 꺼져 연결이 끊깁니다.</li></ul>
+<hr>
+<h2 id="s7">7. <code>OPEN_INFO</code> — 모듈 정보 (연결 직후 한 번 읽기)</h2>
+<p>5절과 같은 형식(<code>ver</code> = 1, <code>seq</code> = 0)입니다. 모르는 블록은 건너뜁니다.</p>
+<div class="tbl"><table><thead><tr><th>ID</th><th>이름</th><th>내용</th></tr></thead><tbody>
+<tr><td><code>0x01</code></td><td>PROFILE</td><td><code>profileVer u8</code>(데이터 규격 번호, 지금 4) · <code>mode u8</code>(0 실험실 · 평문 / 1 등록 앱 · 암호화, 13절) · <code>fastHz u8</code>(고속 묶음 빈도, 지금 10)</td></tr>
+<tr><td><code>0x02</code></td><td>MODULE</td><td>모듈 펌웨어 버전 글자 (ASCII, 예 <code>261203123m</code>) — 문제를 알려 주실 때 같이 적어 주세요</td></tr>
+<tr><td><code>0x03</code></td><td>CAR</td><td><code>chassis u8</code>(0 모름 · 1 모델 3 · 2 모델 Y · 그 밖은 모름) · <code>units u8</code>(b0 = 1이면 속도 mph)</td></tr>
+<tr><td><code>0x04</code></td><td>BLOCKS</td><td>지금 보내는 <code>OPEN_DATA</code> 블록 ID 비트마스크 (바이트 k의 비트 b = 블록 ID 8k+b, 지금 8 B) — <code>FE 07</code> = 블록 1 ~ 10</td></tr>
+<tr><td><code>0x05</code></td><td>SESSION</td><td>정식 단계(<code>mode</code> = 1)에서만 — 13절</td></tr>
+</tbody></table></div>
+<ul><li><code>profileVer</code>가 4이면 이 문서대로 읽습니다.</li><li><code>profileVer</code>가 4보다 크면 그대로 동작해야 합니다. 새 판은 블록 · 필드를 더하기만 하므로 9절 확장 규칙대로 읽으면 됩니다.</li><li><code>profileVer</code>가 4보다 작으면 지원하지 않는 모듈입니다. 데이터를 풀지 말고 "모듈 펌웨어를 최신으로 업데이트해 주세요"를 표시합니다(12절).</li><li>BLOCKS에 없는 블록의 칸은 "없음"으로 그립니다(기다려도 오지 않음 — "모름"과 다름).</li><li><code>mode</code>가 0이 아니고 앱이 그 모드를 지원하지 않으면 데이터를 풀지 말고 "이 앱은 이 모듈 설정을 지원하지 않습니다"를 표시합니다.</li><li>속도 단위는 DRIVE <code>flags</code> b0이 실시간 값입니다. CAR <code>units</code>는 첫 화면을 그리기 전에 쓸 수 있는 값입니다.</li></ul>
+<hr>
+<h2 id="s8">8. 값 없음 · 끊김</h2>
+<ul><li><b>값 없음:</b> u8 <code>0xFF</code> · u16 <code>0xFFFF</code> · s16 <code>0x7FFF</code> (각 필드 표의 "값 없음"), TIME <code>utc</code>는 <code>0</code>입니다. 모듈이 그 값을 모르거나 그 차에서 받을 수 없는 값이면 이 값을 보냅니다. 앱은 그 칸을 비우거나 "–"로 표시합니다. 0으로 그리면 안 됩니다.</li><li><b>값이 튀지 않음:</b> 차의 실제 값이 바뀌지 않았는데 보내는 값이 켜짐 ↔ 꺼짐 · 값 ↔ 모름으로 잠깐 바뀌는 일은 없습니다. 앱은 따로 걸러 내지 말고 받은 값을 그대로 그리면 됩니다.</li><li><b>블록이 안 옴:</b> 블록마다 마지막으로 받은 시각을 기억하세요. 고속 블록(DRIVE · LAMP · ADAS · POWER)은 1.5초, 느린 블록(BODY · BATTERY · CLIMATE · TIRE · POWER_LIMIT · TIME)은 3초 넘게 안 오면 흐리게 표시합니다.</li><li><b><code>seq</code> 빠짐:</b> 기록만 합니다. 다시 달라고 할 방법은 없고, 다음 알림이 최신 값을 가져옵니다.</li><li><b>비트 묶음(LAMP · BODY · TIRE 경고)</b> 은 값 없음 대신 <code>known</code> 비트로 "모름"을 알려 줍니다.</li></ul>
+<hr>
+<h2 id="s9">9. 앞으로 바뀌어도 앱이 깨지지 않게 — 확장 규칙</h2>
+<p>모듈 펌웨어가 바뀌어도 아래 규칙만 지키면 앱은 그대로 동작합니다. 앱은 반드시 1 ~ 6을 구현해야 합니다.</p>
+<ol><li><b>모르는 블록 ID는 <code>len</code>만큼 건너뜁니다.</b> 오류로 보지 않습니다.</li><li><b>블록이 아는 길이보다 길면 아는 길이까지만 읽습니다.</b> 필드는 블록 끝에만 붙습니다.</li><li><b>블록이 아는 길이보다 짧으면 없는 필드는 "모름"입니다.</b></li><li><b>예약 비트는 무시합니다.</b> 나중에 뜻이 붙어도 0은 늘 "없음 · 꺼짐"입니다.</li><li><b>모르는 enum 값(기어 · 오토파일럿 상태 등)은 "모름"으로 표시합니다.</b> 앱을 멈추지 않습니다.</li><li><b><code>ver</code>가 1이 아니면 풀지 않습니다</b>("앱 업데이트 필요").</li></ol>
+<p>모듈 쪽 약속:</p>
+<ul><li>있는 필드의 뜻 · 스케일 · 순서는 바꾸지 않습니다. 바꿔야 하면 새 블록 ID를 씁니다.</li><li>차 소프트웨어가 업데이트되어도 앱이 받는 값의 뜻은 그대로입니다(필요하면 모듈 펌웨어 업데이트로 맞춥니다).</li><li>블록 ID 범위: <code>0x01 ~ 0x3F</code> 차량 정보 · <code>0x40</code> 이상은 공개 서비스에서 쓰지 않습니다(나중에 정하면 이 문서에 더합니다).</li></ul>
+<hr>
+<h2 id="s10">10. 시험 벡터</h2>
+<p>참고 파서(부록 B-3)로 푼 결과입니다. 앱 파서 시험에 그대로 쓰세요. 모두 <code>profileVer</code> 4 모듈 기준입니다.</p>
+<h3 id="s10-1">10-1. 고속 묶음 (26 B)</h3>
+<pre><code>01 2A | 01 04 57 00 04 00 | 02 04 25 FF 01 03 | 03 03 03 01 50 | 08 05 7B 01 00 AB FF</code></pre>
+<div class="tbl"><table><thead><tr><th>블록</th><th>풀이</th></tr></thead><tbody>
+<tr><td>헤더</td><td>ver 1 · seq 42</td></tr>
+<tr><td>DRIVE</td><td>87 km/h · D (<code>flags</code> 0 = km/h)</td></tr>
+<tr><td>LAMP <code>25 FF 01 03</code></td><td>왼쪽 켜진 반주기(b0) · 브레이크 페달(b2) · 왼쪽 작동 중(b5), 전조등 꺼짐, 모두 알고 있음(<code>0xFF</code>) / 브레이크등 켜짐 · 오토홀드 꺼짐(<code>01</code>), 둘 다 앎(<code>03</code>)</td></tr>
+<tr><td>ADAS</td><td>오토파일럿 켜짐(3) · 왼쪽 사각지대 1단계 · 오른쪽 없음 · 제한 80</td></tr>
+<tr><td>POWER</td><td>+37.9 kW 사용 · <code>pflags</code> <code>00</code>(예약, 무시) · 가속도 <code>AB FF</code> = −0.85 m/s²</td></tr>
+</tbody></table></div>
+<h3 id="s10-2">10-2. 바로 바뀐 순간 — 왼쪽 지시등이 꺼진 반주기로 (26 B) · BODY 이벤트 (6 B)</h3>
+<pre><code>01 2B | 01 04 57 00 04 00 | 02 04 24 FF 01 03 | 03 03 03 01 50 | 08 05 7B 01 00 AB FF
+01 2C | 04 02 10 3F</code></pre>
+<ul><li>LAMP <code>24 FF</code> = 브레이크 페달 · 왼쪽 작동 중 → 화면의 왼쪽 화살표를 끔(작동 중 표시는 유지). POWER는 직전 값 그대로입니다.</li><li>BODY 이벤트: 트렁크 열림, 6곳 모두 알고 있음.</li></ul>
+<h3 id="s10-3">10-3. 1초 묶음 (68 B → MTU 64에서 알림 두 개)</h3>
+<pre><code>01 2D | 01 04 57 00 04 00 | 02 04 24 FF 01 03 | 03 03 03 01 50 | 08 05 7B 01 00 A0 FF | 04 02 10 3F | 05 09 48 42 01 DC 00 D7 00 E6 00 | 06 04 78 00 D2 00 | 07 06 64 63 63 62 00 80 | 09 03 65 7C 01   (60 B)
+01 2E | 0A 06 C0 59 11 6B 1C 02                                                                                                                                                                        (10 B)</code></pre>
+<div class="tbl"><table><thead><tr><th>블록</th><th>풀이</th></tr></thead><tbody>
+<tr><td>POWER</td><td>+37.9 kW · 가속도 <code>A0 FF</code> = −0.96 m/s²</td></tr>
+<tr><td>BODY</td><td>트렁크 열림, 6곳 모두 알고 있음</td></tr>
+<tr><td>BATTERY</td><td>72 % · 남은 주행거리 322 km · 배터리 온도 평균 22.0 °C(<code>DC 00</code> = 220) · 최저 21.5 °C(<code>D7 00</code>) · 최고 23.0 °C(<code>E6 00</code>)</td></tr>
+<tr><td>CLIMATE</td><td>실외 12.0 °C · 실내 21.0 °C</td></tr>
+<tr><td>TIRE</td><td>2.50 · 2.475 · 2.475 · 2.45 bar = 36 · 36 · 36 · 36 psi · 경고 없음(<code>00</code>, 앎) · 경고등 꺼짐(<code>80</code> = 앎 · 0)</td></tr>
+<tr><td>POWER_LIMIT</td><td>회생 한도 101 kW · 가속 한도 0x017C = 380 kW</td></tr>
+<tr><td>TIME</td><td><code>C0 59 11 6B</code> = 1796299200 → 2026-12-03 12:00:00 UTC · <code>1C 02</code> = +540분 → 화면 2026-12-03 21:00:00 (UTC+9:00)</td></tr>
+</tbody></table></div>
+<h3 id="s10-3b">10-3b. 1초 묶음 — MTU 23 (알림 다섯 개)</h3>
+<pre><code>01 30 | 01 04 57 00 04 00 | 02 04 24 FF 01 03 | 03 03 03 01 50   (19 B)
+01 31 | 08 05 7B 01 00 A0 FF | 04 02 10 3F                         (13 B)
+01 32 | 05 09 48 42 01 DC 00 D7 00 E6 00 | 06 04 78 00 D2 00      (19 B)
+01 33 | 07 06 64 63 63 62 00 80 | 09 03 65 7C 01                   (15 B)
+01 34 | 0A 06 C0 59 11 6B 1C 02                                    (10 B)</code></pre>
+<p>값은 10-3과 같습니다. 알림마다 들어 있는 블록만 갱신하면 됩니다(MTU 23 고속 묶음은 앞의 19 B + <code>08 05 …</code> 9 B 두 알림).</p>
+<h3 id="s10-3c">10-3c. 회생 제동 중 (26 B)</h3>
+<pre><code>01 37 | 01 04 57 00 04 00 | 02 04 00 FF 01 03 | 03 03 03 01 50 | 08 05 C3 FD 00 4E FF</code></pre>
+<p>LAMP <code>00 FF 01 03</code> = 페달은 안 밟았는데 브레이크등 켜짐 · POWER <code>C3 FD</code> = −573 → −57.3 kW 회생 · 가속도 <code>4E FF</code> = −178 → −1.78 m/s².</p>
+<h3 id="s10-4">10-4. 값 없음 — 알림을 켠 직후 차 신호를 아직 못 받음 (1초 묶음, MTU 64)</h3>
+<pre><code>01 00 | 01 04 FF FF 07 00 | 02 04 00 00 00 00 | 03 03 FF FF 00 | 08 05 FF 7F 00 FF 7F | 04 02 00 00 | 05 09 FF FF FF FF 7F FF 7F FF 7F | 06 04 FF 7F FF 7F | 07 06 FF FF FF FF 00 03 | 09 03 FF FF FF   (60 B)
+01 01 | 0A 06 00 00 00 00 1C 02                                                                                                                                                                    (10 B)</code></pre>
+<p>속도 · 기어 · 오토파일럿 · 사각지대 · 전력 · 가속도 · 배터리 % · 주행거리 · 배터리 온도 · 실외 · 실내 · 공기압 · 한도 = 모름, 제한 속도 0 = 모름, LAMP <code>known</code> · <code>known2</code> 0 = 등 10개 모두 모름, BODY <code>known</code> 0 = 6곳 모름, TIRE <code>00 03</code> = 경고 모름(b7 0) · 경고등 모름(3), TIME <code>utc</code> 0 = 모름(<code>tzMin</code> +540은 그대로 옴).</p>
+<h3 id="s10-5">10-5. 나중 판 모듈 (36 B) — 이 문서 기준 앱도 그대로 동작해야 함</h3>
+<pre><code>01 05 | 01 06 57 00 04 00 2C 01 | 02 06 80 FF 00 03 AA BB | 03 03 03 00 50 | 08 07 7B 01 00 AB FF 38 FF | 1F 02 AA BB</code></pre>
+<ul><li>블록이 DRIVE 6 B · LAMP 6 B · POWER 7 B로 길어진 경우입니다. DRIVE는 앞 4 B, LAMP는 앞 4 B, POWER는 앞 5 B만 읽고 나머지는 건너뜁니다(9절 규칙 2). 앞부분 배치는 이 문서와 같습니다.</li><li>LAMP <code>80 FF 00 03</code> = 전조등 켜짐(b7), 나머지 등 꺼짐, 브레이크등 · 오토홀드 꺼짐.</li><li>모르는 블록 <code>0x1F</code> → 건너뜀(9절 규칙 1).</li></ul>
+<h3 id="s10-6">10-6. <code>OPEN_INFO</code> (33 B)</h3>
+<pre><code>01 00 | 01 03 04 00 0A | 02 0A 32 36 31 32 30 33 31 32 33 6D | 03 02 02 00 | 04 08 FE 07 00 00 00 00 00 00</code></pre>
+<p>PROFILE: profileVer 4 · mode 0(실험실 · 평문) · 10 Hz(<code>fastHz</code> 0x0A) / MODULE <code>261203123m</code>(예시 값) / CAR 모델 Y · km/h / BLOCKS <code>FE 07</code> = 블록 1 ~ 10 (DRIVE · LAMP · ADAS · BODY · BATTERY · CLIMATE · TIRE · POWER · POWER_LIMIT · TIME).</p>
+<hr>
+<h2 id="s11">11. 화면 표시 권장 — 늦게 느껴지지 않게</h2>
+<p>모듈은 값이 바뀌면 다음 박자를 기다리지 않고 바로 보냅니다. 앱도 받은 즉시 그려야 늦게 느껴지지 않습니다.</p>
+<ol><li><b>알림을 받으면 바로 그립니다.</b> 정해진 프레임 박자(예: 0.1초마다 한 번)로 모아 그리지 마세요. 바뀐 값만 다시 그리면 됩니다.</li><li><b>방향지시등은 LAMP b0 · b1을 그대로</b> 켜고 끕니다. 앱 타이머로 깜빡이지 않습니다. b5 · b6(작동 중)은 화살표 테두리처럼 "깜빡이는 중" 표시에 씁니다.</li><li><b>숫자(속도)는 보간하지 않습니다.</b> 받은 값을 바로 씁니다.</li><li>막대(전력 · 가속도 등)를 부드럽게 하려면 올라갈 때는 바로, 내려갈 때만 천천히 움직입니다.</li><li>끊김 표시는 8절(1.5초 · 3초)을 따릅니다.</li></ol>
+<hr>
+<h2 id="s12">12. 오류 · 사용자 안내 (앱이 띄워야 할 것)</h2>
+<div class="tbl"><table><thead><tr><th>상황</th><th>앱이 할 일</th></tr></thead><tbody>
+<tr><td>모듈을 못 찾음</td><td>"차가 주행 모드인지, 모듈 웹 › 실험실 › 스마트폰 계기판 앱 연결이 켜져 있는지 확인하세요"</td></tr>
+<tr><td>페어링 거부 · 암호화 실패 · 인증 실패</td><td>"폰의 설정 › Bluetooth에서 <code>TuFModule-xxxxx</code>를 지운 뒤, 모듈 웹 › 외부기기 연결에서 새 폰 등록을 다시 하세요(정차 중 P단에서)." 모듈에서 등록을 지우면 폰에는 예전 등록이 남아 있어서, 이 순서 없이는 다시 연결할 수 없습니다</td></tr>
+<tr><td>연결되자마자 끊김</td><td>다른 폰이 등록돼 있거나 이미 연결돼 있을 수 있음 → 모듈 웹 › 외부기기 연결에서 확인하도록 안내</td></tr>
+<tr><td><code>ver</code> ≠ 1</td><td>"앱 업데이트 필요"</td></tr>
+<tr><td><code>profileVer</code> &lt; 4</td><td>"모듈 펌웨어를 최신으로 업데이트해 주세요" (7절)</td></tr>
+<tr><td><code>mode</code>를 지원하지 않음</td><td>"이 앱은 이 모듈 설정을 지원하지 않습니다" (13절)</td></tr>
+<tr><td>연결이 끊김 (주차 모드 · 멀어짐)</td><td>값을 흐리게 하고 다시 연결을 기다림. iOS는 <code>connect</code>를 걸어 두면 모듈이 다시 광고할 때 자동으로 붙습니다</td></tr>
+</tbody></table></div>
+<hr>
+<h2 id="s13">13. 정식 기능이 되면 (앞으로의 방향)</h2>
+<ul><li>실험실 단계: <code>PROFILE.mode</code> = 0, 블록은 평문입니다. 누구나 만든 앱이 받을 수 있습니다.</li><li>정식 단계: TuF에 등록한 앱만 데이터를 풀 수 있게 블록 부분을 암호화합니다(<code>mode</code> = 1, 헤더 <code>ver</code> · <code>seq</code>는 평문). 사용자는 모듈 웹에서 쓸 앱을 고릅니다. 앱 등록 절차 · 열쇠 · 암호 방식은 나중에 자세히 알려 드립니다.</li><li><b>지금 만드는 앱도 처음부터 <code>mode</code>를 확인하세요.</b> 0이면 평문으로 읽고, 0이 아니면 12절 안내를 띄웁니다. 이렇게 해 두면 정식 단계로 넘어갈 때 등록 · 열쇠만 더하면 됩니다.</li><li>정식 단계 뒤에도 실험실(평문) 모드를 개발용으로 남길지는 그때 함께 알려 드립니다.</li></ul>
+<hr>
+<h2 id="s14">14. 적합성 체크리스트</h2>
+<ul><li>[ ] 서비스 UUID로 걸러 스캔한다</li><li>[ ] 페어링은 OS에 맡기고, 실패하면 12절 안내(폰에서 기기 지우기 → 다시 등록)를 띄운다</li><li>[ ] <code>OPEN_INFO</code>를 읽어 <code>ver</code> · <code>profileVer</code> · <code>mode</code>를 확인한다</li><li>[ ] <code>profileVer</code>가 4보다 크면 9절 규칙대로 그대로 읽고, 4보다 작으면 지원하지 않는 모듈로 안내한다</li><li>[ ] 리틀 엔디언 · 부호 있는 값(s16) · 부호 없는 u32(TIME)를 바르게 푼다</li><li>[ ] 모르는 블록을 건너뛰고, 긴 블록은 아는 길이까지만, 짧은 블록은 없는 필드를 "모름"으로 처리한다</li><li>[ ] 값 없음(<code>0xFF</code> · <code>0xFFFF</code> · <code>0x7FFF</code> · TIME <code>utc</code> 0)과 <code>known</code> 비트가 0인 칸을 0 · 꺼짐으로 그리지 않는다</li><li>[ ] 예약 비트 · 예약 바이트(POWER <code>pflags</code>) · 모르는 enum 값으로 멈추지 않는다</li><li>[ ] 알림 하나에 들어 있는 블록만 갱신한다(1초 묶음이 MTU 64에서 둘, MTU 23에서 다섯으로 나뉘어 와도 동작)</li><li>[ ] 방향지시등을 LAMP 비트 그대로 그린다(앱 타이머 없음)</li><li>[ ] 받으면 바로 그린다(프레임 박자로 모으지 않음)</li><li>[ ] 고속 블록 1.5초 · 느린 블록 3초 끊김을 표시한다</li><li>[ ] <code>OPEN_INFO</code> BLOCKS에 없는 블록의 칸은 "없음"으로 그린다</li><li>[ ] 타이어 공기압 표시 단위는 앱이 정하고(권장 psi), 254 = 범위 넘음 · 255 = 모름을 구분한다</li><li>[ ] 시계는 TIME <code>utc</code> + <code>tzMin</code>으로 그리고, <code>tzMin</code>을 상수로 두지 않는다</li><li>[ ] 시험 벡터 10-1 ~ 10-6을 모두 통과한다</li><li>[ ] "표시용 데이터, 운전 판단에 쓰지 말 것"을 사용자에게 알린다</li></ul>
+<hr>
+<h2 id="sA">부록 A. UUID 모음</h2>
+<pre><code>TUF_OPEN  서비스   d961969d-8787-4c0c-8fe5-5c82cc68f564
+OPEN_INFO READ     1d0e2465-29e7-409d-9d47-e33add329698
+OPEN_DATA NOTIFY   51575385-344a-4bd1-a502-01b71ca9311e
+CCCD               00002902-0000-1000-8000-00805f9b34fb</code></pre>
+<h2 id="sB">부록 B. 예제 코드</h2>
+<h3 id="sB-1">B-1. Swift (블록 나누기 + DRIVE · POWER · TIME)</h3>
+<pre><code>import Foundation
+
+struct TufBlock { let id: UInt8; let payload: [UInt8] }
+
+/// [ver][seq] + 블록들. ver가 1이 아니면 nil (앱 업데이트 필요)
+func tufBlocks(_ data: Data) -&gt; (seq: UInt8, blocks: [TufBlock])? {
+    let b = [UInt8](data)
+    guard b.count &gt;= 2, b[0] == 1 else { return nil }
+    var out: [TufBlock] = []
+    var i = 2
+    while i + 2 &lt;= b.count {
+        let id = b[i], len = Int(b[i + 1])
+        guard i + 2 + len &lt;= b.count else { break }      // 잘린 블록은 버림
+        out.append(TufBlock(id: id, payload: Array(b[(i + 2)..&lt;(i + 2 + len)])))
+        i += 2 + len
+    }
+    return (b[1], out)
+}
+
+/// OPEN_INFO PROFILE의 profileVer: 4 이상이면 읽음 (4보다 크면 9절 규칙대로), 4보다 작으면 지원하지 않는 모듈
+func profileSupported(_ profileVer: Int) -&gt; Bool { profileVer &gt;= 4 }
+
+func u16(_ p: [UInt8], _ o: Int) -&gt; UInt16? { p.count &gt;= o + 2 ? UInt16(p[o]) | UInt16(p[o + 1]) &lt;&lt; 8 : nil }
+func s16(_ p: [UInt8], _ o: Int) -&gt; Int16? { u16(p, o).map { Int16(bitPattern: $0) } }
+func u32(_ p: [UInt8], _ o: Int) -&gt; UInt32? {
+    guard let lo = u16(p, o), let hi = u16(p, o + 2) else { return nil }
+    return UInt32(lo) | UInt32(hi) &lt;&lt; 16
+}
+
+struct Drive { var speed: Int?; var mph: Bool; var gear: Character? }
+
+/// DRIVE: speed · gear · flags 4 B (더 길면 앞 4 B만)
+func decodeDrive(_ p: [UInt8]) -&gt; Drive {
+    let sp = u16(p, 0).flatMap { $0 == 0xFFFF ? nil : Int($0) }
+    let gears: [UInt8: Character] = [1: "P", 2: "R", 3: "N", 4: "D"]
+    let g: Character? = p.count &gt; 2 ? gears[p[2]] : nil    // 0 · 7 · 그 밖 = 모름
+    let mph = p.count &gt; 3 ? (p[3] &amp; 1) != 0 : false
+    return Drive(speed: sp, mph: mph, gear: g)
+}
+
+/// POWER 오프셋 3: 가속도 (짧은 블록이면 nil). 오프셋 2 pflags는 예약 — 읽지 않음
+func powerAccel(_ p: [UInt8]) -&gt; Double? { s16(p, 3).flatMap { $0 == 0x7FFF ? nil : Double($0) / 100 } }
+
+/// TIME: (시각, 표시 시간대) — utc 0 · 짧은 블록 = nil (모름)
+func decodeTime(_ p: [UInt8]) -&gt; (date: Date, zone: TimeZone)? {
+    guard let utc = u32(p, 0), utc != 0 else { return nil }
+    let zone = TimeZone(secondsFromGMT: Int(s16(p, 4) ?? 0) * 60) ?? TimeZone(secondsFromGMT: 0)!
+    return (Date(timeIntervalSince1970: TimeInterval(utc)), zone)   // DateFormatter.timeZone = zone 으로 그림
+}
+
+// 알림 처리 예 (info = 연결 직후 읽은 OPEN_INFO):
+// guard profileSupported(info.profileVer) else { showModuleUpdateNeeded(); return }
+// guard let (seq, blocks) = tufBlocks(value) else { showUpdateNeeded(); return }
+// for blk in blocks {
+//     switch blk.id {
+//     case 0x01: ui.drive = decodeDrive(blk.payload)
+//     case 0x08: ui.accel = powerAccel(blk.payload)
+//     case 0x02: let l = blk.payload.first ?? 0, k = blk.payload.count &gt; 1 ? blk.payload[1] : 0
+//                ui.leftLit = (k &amp; 0x01 != 0) ? (l &amp; 0x01 != 0) : nil   // nil = 모름 (known 비트 0)
+//     case 0x0A: ui.clock = decodeTime(blk.payload)
+//     default: break                                   // 모르는 블록: 건너뜀
+//     }
+// }</code></pre>
+<h3 id="sB-2">B-2. Kotlin (블록 나누기 + DRIVE · POWER · TIME)</h3>
+<pre><code>data class TufBlock(val id: Int, val payload: ByteArray)
+
+/** [ver][seq] + 블록들. ver가 1이 아니면 null (앱 업데이트 필요) */
+fun tufBlocks(b: ByteArray): Pair&lt;Int, List&lt;TufBlock&gt;&gt;? {
+    if (b.size &lt; 2 || (b[0].toInt() and 0xFF) != 1) return null
+    val out = mutableListOf&lt;TufBlock&gt;()
+    var i = 2
+    while (i + 2 &lt;= b.size) {
+        val id = b[i].toInt() and 0xFF
+        val len = b[i + 1].toInt() and 0xFF
+        if (i + 2 + len &gt; b.size) break                    // 잘린 블록은 버림
+        out += TufBlock(id, b.copyOfRange(i + 2, i + 2 + len))
+        i += 2 + len
+    }
+    return Pair(b[1].toInt() and 0xFF, out)
+}
+
+/** OPEN_INFO PROFILE의 profileVer: 4 이상이면 읽음 (4보다 크면 9절 규칙대로), 4보다 작으면 지원하지 않는 모듈 */
+fun profileSupported(profileVer: Int): Boolean = profileVer &gt;= 4
+
+fun u16(p: ByteArray, o: Int): Int? =
+    if (p.size &gt;= o + 2) (p[o].toInt() and 0xFF) or ((p[o + 1].toInt() and 0xFF) shl 8) else null
+fun s16(p: ByteArray, o: Int): Int? = u16(p, o)?.toShort()?.toInt()
+fun u32(p: ByteArray, o: Int): Long? =
+    if (p.size &gt;= o + 4) u16(p, o)!!.toLong() or (u16(p, o + 2)!!.toLong() shl 16) else null
+
+data class Drive(val speed: Int?, val mph: Boolean, val gear: Char?)
+
+/** DRIVE: speed · gear · flags 4 B (더 길면 앞 4 B만) */
+fun decodeDrive(p: ByteArray): Drive {
+    val sp = u16(p, 0)?.takeIf { it != 0xFFFF }
+    val g = if (p.size &gt; 2) when (p[2].toInt() and 0xFF) { 1 -&gt; 'P'; 2 -&gt; 'R'; 3 -&gt; 'N'; 4 -&gt; 'D'; else -&gt; null } else null
+    val mph = p.size &gt; 3 &amp;&amp; (p[3].toInt() and 1) != 0
+    return Drive(sp, mph, g)
+}
+
+/** POWER 오프셋 3: 가속도 (짧은 블록이면 null). 오프셋 2 pflags는 예약 — 읽지 않음 */
+fun powerAccel(p: ByteArray): Double? = s16(p, 3)?.takeIf { it != 0x7FFF }?.let { it / 100.0 }
+
+/** TIME: (UTC 초, 시간대 분) — utc 0 · 짧은 블록 = null (모름). 표시 = ZoneOffset.ofTotalSeconds(tzMin * 60) */
+fun decodeTime(p: ByteArray): Pair&lt;Long, Int&gt;? = u32(p, 0)?.takeIf { it != 0L }?.let { Pair(it, s16(p, 4) ?: 0) }</code></pre>
+<h3 id="sB-3">B-3. 파이썬 참고 파서</h3>
+<p>모든 블록을 푸는 참고 파서(파이썬 3.7 이상, 표준 라이브러리만)는 이 문서와 같은 폴더의 <code>tuf_ble_parser.py</code>입니다: <a href="https://github.com/tuflabs-official/tufmodule-firmware/blob/main/app-spec/tuf_ble_parser.py">https://github.com/tuflabs-official/tufmodule-firmware/blob/main/app-spec/tuf_ble_parser.py</a> — <code>python3 tuf_ble_parser.py</code>로 실행하면 10절 시험 벡터의 풀이가 나오니, 앱 파서 결과를 이것과 비교하세요.</p>
+</article>
+
+<footer>
+  TuFLabs · <a href="https://tuflabs-official.github.io/tufmodule-firmware/">TuFModule 펌웨어</a> · <a href="https://tuflabs-official.github.io/tufmodule-firmware/manual/">사용설명서</a>
+</footer>
+</div>
+<a class="totop" href="#top" aria-label="맨 위로">↑</a>
+</body>
+</html>
