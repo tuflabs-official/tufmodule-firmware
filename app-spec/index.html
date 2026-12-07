@@ -93,7 +93,6 @@ footer a{color:var(--sub)}
     <a class="btn" href="tuf_ble_parser.py" download>참고 파서 받기 (파이썬)</a>
     <a class="btn ghost" href="#s14">적합성 체크리스트</a>
   </div>
-  <div class="small">원문(마크다운)은 <a href="https://github.com/tuflabs-official/tufmodule-firmware/tree/main/app-spec">GitHub</a>에도 있습니다.</div>
 </section>
 
 <section class="card">
@@ -484,7 +483,7 @@ fun powerAccel(p: ByteArray): Double? = s16(p, 3)?.takeIf { it != 0x7FFF }?.let 
 /** TIME: (UTC 초, 시간대 분) — utc 0 · 짧은 블록 = null (모름). 표시 = ZoneOffset.ofTotalSeconds(tzMin * 60) */
 fun decodeTime(p: ByteArray): Pair&lt;Long, Int&gt;? = u32(p, 0)?.takeIf { it != 0L }?.let { Pair(it, s16(p, 4) ?: 0) }</code></pre>
 <h3 id="sB-3">B-3. 파이썬 참고 파서</h3>
-<p>모든 블록을 푸는 참고 파서(파이썬 3.7 이상, 표준 라이브러리만)는 이 문서와 같은 폴더의 <code>tuf_ble_parser.py</code>입니다: <a href="https://github.com/tuflabs-official/tufmodule-firmware/blob/main/app-spec/tuf_ble_parser.py">https://github.com/tuflabs-official/tufmodule-firmware/blob/main/app-spec/tuf_ble_parser.py</a> — <code>python3 tuf_ble_parser.py</code>로 실행하면 10절 시험 벡터의 풀이가 나오니, 앱 파서 결과를 이것과 비교하세요.</p>
+<p>모든 블록을 푸는 참고 파서(파이썬 3.7 이상, 표준 라이브러리만)는 이 문서와 같은 폴더의 <code>tuf_ble_parser.py</code>입니다: <a href="tuf_ble_parser.py" download>tuf_ble_parser.py 받기</a> — <code>python3 tuf_ble_parser.py</code>로 실행하면 10절 시험 벡터의 풀이가 나오니, 앱 파서 결과를 이것과 비교하세요.</p>
 </article>
 
 <footer>
