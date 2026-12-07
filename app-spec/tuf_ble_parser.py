@@ -1,0 +1,195 @@
+# TuFModule BLE 데이터 규격 — 참고 파서 (파이썬 3.7 이상, 표준 라이브러리만)
+# 규격서: 같은 폴더의 README.md (배포판 1, 데이터 규격 번호 profileVer 4)
+# 이용 조건: 개인적인 사용은 자유롭게 하셔도 됩니다. 상업적 사용(판매 · 유료 앱 · 제품에 넣기 등)은 허용하지 않습니다.
+#            상업적 사용을 원하시면 TuFLabs(터프랩스) 스마트스토어 Q&A로 문의해 주세요.
+# 쓰는 법: python3 tuf_ble_parser.py  → 규격서 10절 시험 벡터를 풀어 출력 (앱 파서 결과와 비교)
+#          다른 코드에서는 blocks() · decode_data() · decode_info()를 가져다 씀
+# 규칙 (규격서 9절): 리틀 엔디언 · 모르는 블록은 len만큼 건너뜀 · 블록이 길면 아는 길이까지만 · 짧으면 없는 필드는 None
+#   OPEN_DATA 블록: 0x01 DRIVE · 0x02 LAMP · 0x03 ADAS · 0x04 BODY · 0x05 BATTERY · 0x06 CLIMATE
+#                   0x07 TIRE · 0x08 POWER · 0x09 POWER_LIMIT · 0x0A TIME
+import datetime
+import struct
+
+PROFILE_MIN = 4                        # 이 파서가 아는 데이터 규격 번호 (더 크면 9절 규칙대로 읽음, 더 작으면 지원하지 않는 모듈)
+DRIVE, LAMP, ADAS, BODY, BATTERY, CLIMATE, TIRE, POWER, PLIMIT, TIME = range(0x01, 0x0B)
+NAMES = {DRIVE: "DRIVE", LAMP: "LAMP", ADAS: "ADAS", BODY: "BODY", BATTERY: "BATTERY", CLIMATE: "CLIMATE",
+         TIRE: "TIRE", POWER: "POWER", PLIMIT: "POWER_LIMIT", TIME: "TIME"}
+GEAR = {1: "P", 2: "R", 3: "N", 4: "D"}
+AP = {0: "꺼짐", 1: "쓸 수 없음", 2: "쓸 수 있음", 3: "켜짐", 4: "켜짐(제한)", 5: "켜짐(내비)", 6: "켜짐(FSD)", 8: "중단 중"}
+TELLTALE = {0: "꺼짐", 1: "켜짐", 2: "깜빡임"}   # 3 = 모름
+
+
+def u8(p, o):
+    return p[o] if len(p) > o else None
+
+
+def u16(p, o):
+    return struct.unpack_from("<H", p, o)[0] if len(p) >= o + 2 else None
+
+
+def s16(p, o):
+    return struct.unpack_from("<h", p, o)[0] if len(p) >= o + 2 else None
+
+
+def u32(p, o):
+    return struct.unpack_from("<I", p, o)[0] if len(p) >= o + 4 else None
+
+
+def none_if(v, na):
+    return None if v is None or v == na else v
+
+
+def tenth(v):
+    """s16 × 0.1 (0x7FFF = 값 없음)"""
+    v = none_if(v, 0x7FFF)
+    return None if v is None else v / 10
+
+
+def hundredth(v):
+    """s16 × 0.01 (0x7FFF = 값 없음)"""
+    v = none_if(v, 0x7FFF)
+    return None if v is None else v / 100
+
+
+def blocks(pkt):
+    """[ver][seq] 뒤 블록을 (id, payload) 목록으로. 블록이 패킷 끝을 넘으면 거기서 멈춤."""
+    if len(pkt) < 2:
+        raise ValueError("헤더가 짧음")
+    ver, seq = pkt[0], pkt[1]
+    if ver != 1:
+        raise ValueError("모르는 ver %d — 앱 업데이트 필요" % ver)
+    out, i = [], 2
+    while i + 2 <= len(pkt):
+        bid, ln = pkt[i], pkt[i + 1]
+        if i + 2 + ln > len(pkt):
+            break                      # 잘린 블록은 버림
+        out.append((bid, bytes(pkt[i + 2:i + 2 + ln])))
+        i += 2 + ln
+    return seq, out
+
+
+def bits(b, kn, names):
+    """값 비트 b · 앎 비트 kn → {이름: True/False/None(모름)}"""
+    return {n: (bool(b >> i & 1) if kn >> i & 1 else None) for i, n in enumerate(names)}
+
+
+def utc_text(utc, tz_min=None):
+    if tz_min is None:
+        return datetime.datetime.fromtimestamp(utc, datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    t = datetime.datetime.fromtimestamp(utc + tz_min * 60, datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    a = abs(tz_min)
+    return "%s (UTC%s%d:%02d)" % (t, "-" if tz_min < 0 else "+", a // 60, a % 60)
+
+
+def decode_data(bid, p):
+    """OPEN_DATA 블록 하나를 풂. 모르는 블록은 None (건너뜀)"""
+    if bid == DRIVE:                   # speed u16 · gear u8 · flags u8 (b0 = mph)
+        g = u8(p, 2)
+        fl = u8(p, 3) or 0
+        return {"speed": none_if(u16(p, 0), 0xFFFF), "gear": GEAR.get(g) if g is not None else None,
+                "unit": "mph" if fl & 1 else "km/h"}
+    if bid == LAMP:                    # lamp · known · lamp2 · known2
+        d = bits(u8(p, 0) or 0, u8(p, 1) or 0,
+                 ["left_lit", "right_lit", "brake_pedal", "high_beam", "auto_high_beam_mode", "left_active", "right_active", "headlight"])
+        d.update(bits(u8(p, 2) or 0, u8(p, 3) or 0, ["brake_light", "auto_hold"]))
+        return d
+    if bid == ADAS:                    # 오토파일럿 상태 · 사각지대 (왼 b0-1 · 오 b2-3) · 제한 속도
+        ap, bsd, lim = u8(p, 0), u8(p, 1), u8(p, 2)
+        side = lambda v: None if v == 3 else v
+        return {"autopilot": None if ap in (None, 0xFF) else AP.get(ap),
+                "bsd_left": None if bsd in (None, 0xFF) else side(bsd & 3),
+                "bsd_right": None if bsd in (None, 0xFF) else side((bsd >> 2) & 3),
+                "speed_limit": None if lim in (None, 0) else ("표지 없음" if lim == 0xFF else lim)}
+    if bid == BODY:                    # 문 · 트렁크 · 프렁크 열림 (값 · 앎)
+        return bits(u8(p, 0) or 0, u8(p, 1) or 0, ["앞왼", "앞오", "뒤왼", "뒤오", "트렁크", "프렁크"])
+    if bid == BATTERY:                 # soc · rangeKm · 배터리 온도 평균 · 최저 · 최고
+        return {"soc": none_if(u8(p, 0), 0xFF), "range_km": none_if(u16(p, 1), 0xFFFF),
+                "batt_avg_C": tenth(s16(p, 3)), "batt_min_C": tenth(s16(p, 5)), "batt_max_C": tenth(s16(p, 7))}
+    if bid == CLIMATE:
+        return {"outside_C": tenth(s16(p, 0)), "cabin_C": tenth(s16(p, 2))}
+    if bid == TIRE:                    # 0.025 bar (0xFE 범위 넘음 · 0xFF 모름), 경고 (flags b7 앎일 때만), 경고등 0 ~ 2 (3 모름)
+        raw = [u8(p, i) for i in range(4)]
+        bar = [None if r is None or r >= 0xFE else round(r * 0.025, 3) for r in raw]
+        f = u8(p, 5)
+        f = 0x03 if f is None else f
+        w = u8(p, 4) if f & 0x80 else None
+        return {"bar": bar, "psi": [None if b is None else int(b * 14.5038 + 0.5) for b in bar],
+                "over_range": [r == 0xFE for r in raw],
+                "warn_weak": None if w is None else [bool(w >> i & 1) for i in range(4)],
+                "warn_strong": None if w is None else [bool(w >> (4 + i) & 1) for i in range(4)],
+                "telltale": TELLTALE.get(f & 3)}
+    if bid == POWER:                   # 전력 s16 0.1 kW (+ 사용 · − 회생) · 바이트 2 예약 (읽지 않음) · 가속도 s16 0.01 m/s²
+        return {"power_kW": tenth(s16(p, 0)), "accel_mps2": hundredth(s16(p, 3))}
+    if bid == PLIMIT:
+        return {"regen_max_kW": none_if(u8(p, 0), 0xFF), "drive_max_kW": none_if(u16(p, 1), 0xFFFF)}
+    if bid == TIME:                    # UTC 초 (0 = 모름) · 시간대 분
+        utc, tz = none_if(u32(p, 0), 0), s16(p, 4)
+        return {"utc": utc, "tz_min": tz,
+                "utc_text": None if utc is None else utc_text(utc),
+                "local": None if utc is None or tz is None else utc_text(utc, tz)}
+    return None                        # 모르는 블록: 건너뜀
+
+
+def decode_info(bid, p):
+    """OPEN_INFO 블록 하나를 풂. 모르는 블록은 None (건너뜀)"""
+    if bid == 0x01:
+        return {"profileVer": u8(p, 0), "mode": u8(p, 1), "fastHz": u8(p, 2)}
+    if bid == 0x02:
+        return {"module_fw": p.decode("ascii", "replace")}
+    if bid == 0x03:
+        return {"chassis": {1: "모델 3", 2: "모델 Y"}.get(u8(p, 0), "모름"), "mph": bool((u8(p, 1) or 0) & 1)}
+    if bid == 0x04:
+        ids = [i for i in range(len(p) * 8) if p[i // 8] >> (i % 8) & 1]
+        return {"blocks": ids, "names": [NAMES.get(i, "?") for i in ids]}
+    return None
+
+
+def profile_supported(profile_ver):
+    """OPEN_INFO PROFILE의 profileVer: 4 이상이면 읽음 (4보다 크면 9절 규칙대로), 4보다 작으면 지원하지 않는 모듈"""
+    return profile_ver is not None and profile_ver >= PROFILE_MIN
+
+
+# (이름, 종류, 16진) — 규격서 10절과 같은 순서
+VECTORS = [
+    ("10-1 고속 묶음 (26 B)", "data", "01 2A 01 04 57 00 04 00 02 04 25 FF 01 03 03 03 03 01 50 08 05 7B 01 00 AB FF"),
+    ("10-2 지시등 꺼진 반주기 (바로 보냄, 26 B)", "data", "01 2B 01 04 57 00 04 00 02 04 24 FF 01 03 03 03 03 01 50 08 05 7B 01 00 AB FF"),
+    ("10-2 BODY 이벤트 (6 B)", "data", "01 2C 04 02 10 3F"),
+    ("10-3 1초 묶음 MTU 64 — 첫째 알림 (60 B)", "data",
+     "01 2D 01 04 57 00 04 00 02 04 24 FF 01 03 03 03 03 01 50 08 05 7B 01 00 A0 FF 04 02 10 3F 05 09 48 42 01 DC 00 D7 00 E6 00 06 04 78 00 D2 00 07 06 64 63 63 62 00 80 09 03 65 7C 01"),
+    ("10-3 1초 묶음 MTU 64 — 둘째 알림 TIME (10 B)", "data", "01 2E 0A 06 C0 59 11 6B 1C 02"),
+    ("10-3b 1초 묶음 MTU 23 ① (19 B)", "data", "01 30 01 04 57 00 04 00 02 04 24 FF 01 03 03 03 03 01 50"),
+    ("10-3b 1초 묶음 MTU 23 ② (13 B)", "data", "01 31 08 05 7B 01 00 A0 FF 04 02 10 3F"),
+    ("10-3b 1초 묶음 MTU 23 ③ (19 B)", "data", "01 32 05 09 48 42 01 DC 00 D7 00 E6 00 06 04 78 00 D2 00"),
+    ("10-3b 1초 묶음 MTU 23 ④ (15 B)", "data", "01 33 07 06 64 63 63 62 00 80 09 03 65 7C 01"),
+    ("10-3b 1초 묶음 MTU 23 ⑤ (10 B)", "data", "01 34 0A 06 C0 59 11 6B 1C 02"),
+    ("10-3c 회생 제동 중 고속 묶음 (26 B)", "data", "01 37 01 04 57 00 04 00 02 04 00 FF 01 03 03 03 03 01 50 08 05 C3 FD 00 4E FF"),
+    ("10-4 값 없음 — 1초 묶음 첫째 알림 (60 B)", "data",
+     "01 00 01 04 FF FF 07 00 02 04 00 00 00 00 03 03 FF FF 00 08 05 FF 7F 00 FF 7F 04 02 00 00 05 09 FF FF FF FF 7F FF 7F FF 7F 06 04 FF 7F FF 7F 07 06 FF FF FF FF 00 03 09 03 FF FF FF"),
+    ("10-4 값 없음 — 1초 묶음 둘째 알림 (10 B)", "data", "01 01 0A 06 00 00 00 00 1C 02"),
+    ("10-5 나중 판 (DRIVE · LAMP · POWER가 길어짐 + 모르는 블록 0x1F, 36 B)", "data",
+     "01 05 01 06 57 00 04 00 2C 01 02 06 80 FF 00 03 AA BB 03 03 03 00 50 08 07 7B 01 00 AB FF 38 FF 1F 02 AA BB"),
+    ("10-6 OPEN_INFO (33 B)", "info", "01 00 01 03 04 00 0A 02 0A 32 36 31 32 30 33 31 32 33 6D 03 02 02 00 04 08 FE 07 00 00 00 00 00 00"),
+]
+
+if __name__ == "__main__":
+    import sys
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    for name, kind, hx in VECTORS:
+        pkt = bytes.fromhex(hx)
+        seq, bl = blocks(pkt)
+        print("== %s (%d B, seq %d)" % (name, len(pkt), seq))
+        if kind == "info":
+            for bid, p in bl:
+                d = decode_info(bid, p)
+                print("  0x%02X len %d: %s" % (bid, len(p), "건너뜀 (모르는 블록)" if d is None else d))
+            pf = dict(bl).get(0x01)
+            pv = u8(pf, 0) if pf else None
+            print("  → profileVer %s: %s" % (pv, "읽음" if profile_supported(pv) else "지원하지 않는 모듈 (펌웨어 업데이트 안내)"))
+            continue
+        for bid, p in bl:
+            d = decode_data(bid, p)
+            if d is None:
+                print("  0x%02X len %d: 건너뜀 (모르는 블록)" % (bid, len(p)))
+            else:
+                print("  0x%02X %s len %d: %s" % (bid, NAMES[bid], len(p), d))
