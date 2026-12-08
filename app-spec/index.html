@@ -36,6 +36,9 @@ header a{color:var(--sub);text-decoration:none}
 .top h1{font-size:23px;line-height:1.35;margin:4px 0 6px;letter-spacing:-.01em}
 .top .meta{color:var(--sub);font-size:13.5px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.demo .lbl{font-size:12.5px;color:var(--sub);font-weight:500}
+.demo video{display:block;width:100%;max-width:340px;aspect-ratio:2/3;height:auto;margin:10px auto 8px;border-radius:12px;background:#0B0D10}
+.demo p{margin:0;color:var(--sub);font-size:13.5px;line-height:1.6;text-align:center}
 .btn{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;border-radius:11px;background:var(--acc);color:var(--acc-ink);
   font-size:14.5px;font-weight:600;text-decoration:none}
 .btn.ghost{background:var(--acc-soft);color:var(--acc)}
@@ -93,6 +96,12 @@ footer a{color:var(--sub)}
     <a class="btn" href="tuf_ble_parser.py" download>참고 파서 받기 (파이썬)</a>
     <a class="btn ghost" href="#s14">적합성 체크리스트</a>
   </div>
+</section>
+
+<section class="card demo">
+  <div class="lbl">실제 화면</div>
+  <video controls playsinline muted preload="none" poster="sample_app.jpg" width="720" height="1080"><source src="sample_app.mp4" type="video/mp4"></video>
+  <p>이 규격대로 만든 시험 앱이 실제 주행 중에 받은 값입니다 (42초 · 소리 없음).<br>방향지시등 · 회생 제동 · 사각지대 · 오토파일럿</p>
 </section>
 
 <section class="card">
