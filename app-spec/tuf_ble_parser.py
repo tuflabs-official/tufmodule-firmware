@@ -1,22 +1,26 @@
 # TuFModule BLE 데이터 규격 — 참고 파서 (파이썬 3.7 이상, 표준 라이브러리만)
-# 규격서: 같은 폴더의 README.md (배포판 1, 데이터 규격 번호 profileVer 4)
+# 규격서: 같은 폴더의 README.md (배포판 2, 데이터 규격 번호 profileVer 5 — profileVer 4 모듈도 읽음, 그 모듈에는 0x0B CHARGE가 없음)
 # 이용 조건: 개인적인 사용은 자유롭게 하셔도 됩니다. 상업적 사용(판매 · 유료 앱 · 제품에 넣기 등)은 허용하지 않습니다.
 #            상업적 사용을 원하시면 TuFLabs(터프랩스) 스마트스토어 Q&A or TKC카페 터프랩스 터프모듈 게시판으로 문의해 주세요.
 # 쓰는 법: python3 tuf_ble_parser.py  → 규격서 10절 시험 벡터를 풀어 출력 (앱 파서 결과와 비교)
 #          다른 코드에서는 blocks() · decode_data() · decode_info()를 가져다 씀
 # 규칙 (규격서 9절): 리틀 엔디언 · 모르는 블록은 len만큼 건너뜀 · 블록이 길면 아는 길이까지만 · 짧으면 없는 필드는 None
 #   OPEN_DATA 블록: 0x01 DRIVE · 0x02 LAMP · 0x03 ADAS · 0x04 BODY · 0x05 BATTERY · 0x06 CLIMATE
-#                   0x07 TIRE · 0x08 POWER · 0x09 POWER_LIMIT · 0x0A TIME
+#                   0x07 TIRE · 0x08 POWER · 0x09 POWER_LIMIT · 0x0A TIME · 0x0B CHARGE
 import datetime
 import struct
 
-PROFILE_MIN = 4                        # 이 파서가 아는 데이터 규격 번호 (더 크면 9절 규칙대로 읽음, 더 작으면 지원하지 않는 모듈)
-DRIVE, LAMP, ADAS, BODY, BATTERY, CLIMATE, TIRE, POWER, PLIMIT, TIME = range(0x01, 0x0B)
+PROFILE_MIN = 4                        # 읽을 수 있는 가장 낮은 데이터 규격 번호 (4 = 0x0B 없음, 5 = 0x0B 있음, 더 크면 9절 규칙대로 읽음, 4보다 작으면 지원하지 않는 모듈)
+DRIVE, LAMP, ADAS, BODY, BATTERY, CLIMATE, TIRE, POWER, PLIMIT, TIME, CHARGE = range(0x01, 0x0C)
 NAMES = {DRIVE: "DRIVE", LAMP: "LAMP", ADAS: "ADAS", BODY: "BODY", BATTERY: "BATTERY", CLIMATE: "CLIMATE",
-         TIRE: "TIRE", POWER: "POWER", PLIMIT: "POWER_LIMIT", TIME: "TIME"}
+         TIRE: "TIRE", POWER: "POWER", PLIMIT: "POWER_LIMIT", TIME: "TIME", CHARGE: "CHARGE"}
 GEAR = {1: "P", 2: "R", 3: "N", 4: "D"}
 AP = {0: "꺼짐", 1: "쓸 수 없음", 2: "쓸 수 있음", 3: "켜짐", 4: "켜짐(제한)", 5: "켜짐(내비)", 6: "켜짐(FSD)", 8: "중단 중"}
 TELLTALE = {0: "꺼짐", 1: "켜짐", 2: "깜빡임"}   # 3 = 모름
+CHARGE_STATE = {0: "DISCONNECTED", 1: "NO_POWER", 2: "ABOUT_TO_CHARGE", 3: "CHARGING", 4: "CHARGE_COMPLETE", 5: "CHARGE_STOPPED", 6: "CALIBRATING"}   # 0xFF = 모름
+BATT_THERM = {0: "DEFAULT", 1: "LOW_POWER_CHARGE", 2: "HIGH_POWER_CHARGE", 3: "CONNECTED_PRECONDITION", 4: "DISCONNECTED_PRECONDITION",
+              5: "ACTIVE_HEAT_ON_NAV", 6: "PASSIVE_HEAT_ON_NAV", 7: "DRAGSTRIP", 8: "SOH_HEAT_PACK", 9: "ACTIVE_COOL_ON_NAV",
+              10: "PASSIVE_COOL_ON_NAV", 11: "V2X_SESSION"}   # 0xFF = 모름
 
 
 def u8(p, o):
@@ -42,6 +46,12 @@ def none_if(v, na):
 def tenth(v):
     """s16 × 0.1 (0x7FFF = 값 없음)"""
     v = none_if(v, 0x7FFF)
+    return None if v is None else v / 10
+
+
+def utenth(v):
+    """u16 × 0.1 (0xFFFF = 값 없음)"""
+    v = none_if(v, 0xFFFF)
     return None if v is None else v / 10
 
 
@@ -127,6 +137,10 @@ def decode_data(bid, p):
         return {"utc": utc, "tz_min": tz,
                 "utc_text": None if utc is None else utc_text(utc),
                 "local": None if utc is None or tz is None else utc_text(utc, tz)}
+    if bid == CHARGE:                  # 충전 상태 · 배터리 온도 관리 (모르는 번호 = 모름) · 충전 전력 u16 0.1 kW · 완료까지 u16 분 · 완충까지 u16 0.1 kWh
+        c, th = u8(p, 0), u8(p, 1)
+        return {"charge": None if c is None else CHARGE_STATE.get(c), "batt_therm": None if th is None else BATT_THERM.get(th),
+                "charge_kW": utenth(u16(p, 2)), "to_full_min": none_if(u16(p, 4), 0xFFFF), "to_full_kWh": utenth(u16(p, 6))}
     return None                        # 모르는 블록: 건너뜀
 
 
@@ -145,7 +159,7 @@ def decode_info(bid, p):
 
 
 def profile_supported(profile_ver):
-    """OPEN_INFO PROFILE의 profileVer: 4 이상이면 읽음 (4보다 크면 9절 규칙대로), 4보다 작으면 지원하지 않는 모듈"""
+    """OPEN_INFO PROFILE의 profileVer: 4 이상이면 읽음 (5보다 크면 9절 규칙대로, 4는 CHARGE 없음), 4보다 작으면 지원하지 않는 모듈"""
     return profile_ver is not None and profile_ver >= PROFILE_MIN
 
 
@@ -156,19 +170,22 @@ VECTORS = [
     ("10-2 BODY 이벤트 (6 B)", "data", "01 2C 04 02 10 3F"),
     ("10-3 1초 묶음 MTU 64 — 첫째 알림 (60 B)", "data",
      "01 2D 01 04 57 00 04 00 02 04 24 FF 01 03 03 03 03 01 50 08 05 7B 01 00 A0 FF 04 02 10 3F 05 09 48 42 01 DC 00 D7 00 E6 00 06 04 78 00 D2 00 07 06 64 63 63 62 00 80 09 03 65 7C 01"),
-    ("10-3 1초 묶음 MTU 64 — 둘째 알림 TIME (10 B)", "data", "01 2E 0A 06 C0 59 11 6B 1C 02"),
+    ("10-3 1초 묶음 MTU 64 — 둘째 알림 TIME · CHARGE (20 B)", "data", "01 2E 0A 06 C0 59 11 6B 1C 02 0B 08 00 00 00 00 FF FF 9A 01"),
     ("10-3b 1초 묶음 MTU 23 ① (19 B)", "data", "01 30 01 04 57 00 04 00 02 04 24 FF 01 03 03 03 03 01 50"),
     ("10-3b 1초 묶음 MTU 23 ② (13 B)", "data", "01 31 08 05 7B 01 00 A0 FF 04 02 10 3F"),
     ("10-3b 1초 묶음 MTU 23 ③ (19 B)", "data", "01 32 05 09 48 42 01 DC 00 D7 00 E6 00 06 04 78 00 D2 00"),
     ("10-3b 1초 묶음 MTU 23 ④ (15 B)", "data", "01 33 07 06 64 63 63 62 00 80 09 03 65 7C 01"),
-    ("10-3b 1초 묶음 MTU 23 ⑤ (10 B)", "data", "01 34 0A 06 C0 59 11 6B 1C 02"),
+    ("10-3b 1초 묶음 MTU 23 ⑤ (20 B)", "data", "01 34 0A 06 C0 59 11 6B 1C 02 0B 08 00 00 00 00 FF FF 9A 01"),
     ("10-3c 회생 제동 중 고속 묶음 (26 B)", "data", "01 37 01 04 57 00 04 00 02 04 00 FF 01 03 03 03 03 01 50 08 05 C3 FD 00 4E FF"),
+    ("10-3d 충전 중 — 1초 묶음 둘째 알림 (20 B)", "data", "01 3A 0A 06 C0 59 11 6B 1C 02 0B 08 03 02 E4 02 5F 00 9D 01"),
+    ("10-3e 내비 목적지(급속 충전기)로 가며 배터리 예열 중 — 1초 묶음 둘째 알림 (20 B)", "data", "01 3C 0A 06 C0 59 11 6B 1C 02 0B 08 00 05 00 00 FF FF 9A 01"),
     ("10-4 값 없음 — 1초 묶음 첫째 알림 (60 B)", "data",
      "01 00 01 04 FF FF 07 00 02 04 00 00 00 00 03 03 FF FF 00 08 05 FF 7F 00 FF 7F 04 02 00 00 05 09 FF FF FF FF 7F FF 7F FF 7F 06 04 FF 7F FF 7F 07 06 FF FF FF FF 00 03 09 03 FF FF FF"),
-    ("10-4 값 없음 — 1초 묶음 둘째 알림 (10 B)", "data", "01 01 0A 06 00 00 00 00 1C 02"),
+    ("10-4 값 없음 — 1초 묶음 둘째 알림 (20 B)", "data", "01 01 0A 06 00 00 00 00 1C 02 0B 08 FF FF FF FF FF FF FF FF"),
     ("10-5 나중 판 (DRIVE · LAMP · POWER가 길어짐 + 모르는 블록 0x1F, 36 B)", "data",
      "01 05 01 06 57 00 04 00 2C 01 02 06 80 FF 00 03 AA BB 03 03 03 00 50 08 07 7B 01 00 AB FF 38 FF 1F 02 AA BB"),
-    ("10-6 OPEN_INFO (33 B)", "info", "01 00 01 03 04 00 0A 02 0A 32 36 31 32 30 33 31 32 33 6D 03 02 02 00 04 08 FE 07 00 00 00 00 00 00"),
+    ("10-6 OPEN_INFO (33 B)", "info", "01 00 01 03 05 00 0A 02 0A 32 36 31 32 31 32 32 30 31 6D 03 02 02 00 04 08 FE 0F 00 00 00 00 00 00"),
+    ("10-6b OPEN_INFO — profileVer 4 모듈 (CHARGE 없음, 33 B)", "info", "01 00 01 03 04 00 0A 02 0A 32 36 31 32 30 33 31 32 33 6D 03 02 02 00 04 08 FE 07 00 00 00 00 00 00"),
 ]
 
 if __name__ == "__main__":
