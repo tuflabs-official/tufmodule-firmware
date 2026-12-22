@@ -188,7 +188,7 @@ details a{color:var(--acc)}
   </details>
   <details>
     <summary>이전 버전으로 되돌릴 수 있나요?</summary>
-    <p>네. 이 페이지 아래 <strong>지난 버전</strong>에서 파일을 받아 업데이트 방법대로 올리면 됩니다. 펌웨어 26.12.15.173부터는 이전 버전 파일을 올리면 ‘이전 버전으로 되돌릴까요?’ 확인 창이 한 번 더 뜨고, 차량 정보(VIN)와 모듈 Wi-Fi 이름 · 비밀번호만 남기고 모든 설정이 초기화됩니다. 자세한 내용은 <a href="manual/">사용설명서</a> 42쪽 ‘이전 버전으로 되돌릴 때’를 보세요.</p>
+    <p>네. 이 페이지 아래 <strong>지난 버전</strong>에서 파일을 받아 업데이트 방법대로 올리면 됩니다. 펌웨어 26.12.15.173부터는 이전 버전 파일을 올리면 ‘이전 버전으로 되돌릴까요?’ 확인 창이 한 번 더 뜨고, 차량 정보(VIN)와 모듈 Wi-Fi 이름 · 비밀번호만 남기고 모든 설정이 초기화됩니다. 자세한 내용은 <a href="manual/">사용설명서</a> 44쪽 ‘이전 버전으로 되돌릴 때’를 보세요.</p>
   </details>
   <details id="faqBeta" hidden>
     <summary>베타 펌웨어에서 정식으로 돌아가고 싶어요</summary>
@@ -196,7 +196,7 @@ details a{color:var(--acc)}
   </details>
   <details>
     <summary>모듈 Wi-Fi 비밀번호를 모르겠어요</summary>
-    <p>바꾸지 않았다면 차대번호(VIN) 끝 8자리입니다. 영문자는 대문자로 넣어 주세요. 차대번호는 앞유리 왼쪽 아래나 차량 화면 › 소프트웨어 › 추가 차량 정보에서 볼 수 있습니다. 바꾼 비밀번호를 잊었다면 모듈을 초기화해야 합니다. 방법은 <a href="manual/">사용설명서</a> 47쪽 ‘재시작과 초기화’를 보세요.</p>
+    <p>바꾸지 않았다면 차대번호(VIN) 끝 8자리입니다. 영문자는 대문자로 넣어 주세요. 차대번호는 앞유리 왼쪽 아래나 차량 화면 › 소프트웨어 › 추가 차량 정보에서 볼 수 있습니다. 바꾼 비밀번호를 잊었다면 모듈을 초기화해야 합니다. 방법은 <a href="manual/">사용설명서</a> 49쪽 ‘재시작과 초기화’를 보세요.</p>
   </details>
 </section>
 
@@ -227,7 +227,7 @@ details a{color:var(--acc)}
 
 <footer>
   TuFModule에는 TuFLabs가 서명한 펌웨어 파일만 설치됩니다. 다른 곳에서 받은 파일은 올리지 마세요.<br>
-  <span id="storeLine" hidden>문의: <a id="storeLink" href="#">스마트스토어 Q&amp;A</a><br></span>
+  문의: <a href="mailto:tuflabs@naver.com">tuflabs@naver.com</a><br>
   <span id="visitLine" hidden>방문자 오늘 <b id="visitToday">–</b> · 누적 <b id="visitTotal">–</b><br></span>
   © TuFLabs
 </footer>
@@ -237,7 +237,6 @@ details a{color:var(--acc)}
 (function () {
   // ===== 설정 =====
   var OWNER = "tuflabs-official", REPO = "tufmodule-firmware";
-  var STORE_URL = "https://mkt.shopping.naver.com/link/6af5cdc349689b475d360787";   // 스마트스토어 주소를 넣으면 아래 '문의' 줄이 보임 (예: "https://smartstore.naver.com/…")
   var OLD_SHOW = 3;     // 지난 버전 처음에 보일 개수 (나머지는 '더보기')
   var OLD_STEP = 5;     // '더보기'를 한 번 누를 때 더 보일 개수
   var FETCH_MAX = 30;   // GitHub에서 한 번에 읽는 릴리즈 수 (최신 포함) — 더 오래된 것은 배포 페이지 링크로
@@ -245,8 +244,6 @@ details a{color:var(--acc)}
   var API = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/releases";
   var RELEASES = "https://github.com/" + OWNER + "/" + REPO + "/releases";
   var $ = function (id) { return document.getElementById(id); };
-
-  if (STORE_URL) { $("storeLink").href = STORE_URL; $("storeLine").hidden = false; }
 
   // ---- 앱 안 브라우저 안내 ----
   var ua = navigator.userAgent || "";
