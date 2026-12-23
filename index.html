@@ -83,6 +83,8 @@ details ul{padding-left:20px}
 .oldv .chev{flex:0 0 auto;color:var(--sub);transition:transform .15s}
 .oldv[open] .chev{transform:rotate(90deg)}
 .oldv summary a{color:var(--acc);text-decoration:none;font-weight:500;white-space:nowrap;padding:4px 0 4px 12px}
+.oldv summary .no{color:var(--sub);font-size:13px;white-space:nowrap;padding:4px 0}   /* 되돌릴 수 없는 버전 — 받기 대신 */
+@media (max-width:374px){.oldv summary{font-size:13px}.oldv summary .no{font-size:12.5px}}   /* 좁은 폰에서도 한 줄 */
 .oldn{margin:0 0 12px;padding:12px 14px;border-top:0;background:var(--bg);border-radius:12px;font-size:14px}
 .oldn p,.oldn ul{color:var(--ink)}
 .oldn img{background:var(--card)}
@@ -188,7 +190,8 @@ details a{color:var(--acc)}
   </details>
   <details>
     <summary>이전 버전으로 되돌릴 수 있나요?</summary>
-    <p>네. 이 페이지 아래 <strong>지난 버전</strong>에서 파일을 받아 업데이트 방법대로 올리면 됩니다. 펌웨어 26.12.15.173부터는 이전 버전 파일을 올리면 ‘이전 버전으로 되돌릴까요?’ 확인 창이 한 번 더 뜨고, 차량 정보(VIN)와 모듈 Wi-Fi 이름 · 비밀번호만 남기고 모든 설정이 초기화됩니다. 자세한 내용은 <a href="manual/">사용설명서</a> 44쪽 ‘이전 버전으로 되돌릴 때’를 보세요.</p>
+    <p>네. 이 페이지 아래 <strong>지난 버전</strong>에서 파일을 받아 업데이트 방법대로 올리면 됩니다. 펌웨어 26.12.15.173부터는 이전 버전 파일을 올리면 ‘이전 버전으로 되돌릴까요?’ 확인 창이 한 번 더 뜨고, 차량 정보(VIN)와 모듈 Wi-Fi 이름 · 비밀번호만 남기고 모든 설정이 초기화됩니다.</p>
+    <p>단, <strong>26.12.03.191보다 오래된 버전으로는 되돌릴 수 없습니다.</strong> 펌웨어 26.12.24.025부터는 그 파일을 올리면 ‘지원하지 않는 이전 버전입니다’ 안내가 나오고, 모듈은 원래 펌웨어 그대로 동작합니다. 자세한 내용은 <a href="manual/">사용설명서</a> 44쪽 ‘이전 버전으로 되돌릴 때’를 보세요.</p>
   </details>
   <details id="faqBeta" hidden>
     <summary>베타 펌웨어에서 정식으로 돌아가고 싶어요</summary>
@@ -222,7 +225,7 @@ details a{color:var(--acc)}
   <div id="oldList"></div>
   <button type="button" class="btn ghost" id="oldMore" hidden></button>
   <a class="oldall" id="oldAll" href="#" target="_blank" rel="noopener noreferrer" hidden>더 오래된 버전은 GitHub 배포 페이지에서 보기</a>
-  <p class="note">버전을 누르면 그 버전에서 바뀐 내용이 보입니다. 지난 버전은 문제가 있어 저희 안내를 받은 경우에만 올려 주세요.</p>
+  <p class="note">버전을 누르면 그 버전에서 바뀐 내용이 보입니다. 지난 버전은 문제가 있어 저희 안내를 받은 경우에만 올려 주세요. 26.12.03.191보다 오래된 버전은 최신 펌웨어에서 되돌릴 수 없어 바뀐 내용만 볼 수 있습니다.</p>
 </section>
 
 <footer>
@@ -239,6 +242,7 @@ details a{color:var(--acc)}
   var OWNER = "tuflabs-official", REPO = "tufmodule-firmware";
   var OLD_SHOW = 3;     // 지난 버전 처음에 보일 개수 (나머지는 '더보기')
   var OLD_STEP = 5;     // '더보기'를 한 번 누를 때 더 보일 개수
+  var OLD_FLOOR = 261203191;   // 되돌릴 수 있는 가장 오래된 버전 (메인 앞 9자리) — 이보다 오래된 줄은 받기 대신 '지원 안 함' (펌웨어 26.12.24.025부터 모듈이 막음)
   var FETCH_MAX = 30;   // GitHub에서 한 번에 읽는 릴리즈 수 (최신 포함) — 더 오래된 것은 배포 페이지 링크로
   // ================
   var API = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/releases";
@@ -383,7 +387,9 @@ details a{color:var(--acc)}
       var d = document.createElement("details"); d.className = "oldv";
       var sm = document.createElement("summary");
       sm.innerHTML = '<span class="ovn">' + CHEV + '<b>' + esc(name) + '</b><span>· ' + esc(fmtDate(rel.published_at)) + '</span></span>';
-      var dl = document.createElement("a"); dl.href = a ? a.browser_download_url : rel.html_url; dl.textContent = "받기";
+      var num = pkgNum(rel), dl;   // 버전을 못 읽으면(0) 예전처럼 받기
+      if (num && num < OLD_FLOOR) { dl = document.createElement("span"); dl.className = "no"; dl.textContent = "지원 안 함"; }
+      else { dl = document.createElement("a"); dl.href = a ? a.browser_download_url : rel.html_url; dl.textContent = "받기"; }
       sm.appendChild(dl); d.appendChild(sm);
       var n = document.createElement("div"); n.className = "notes oldn"; notesInto(n, rel);
       d.appendChild(n); box.appendChild(d); rows.push(d);
